@@ -74,6 +74,8 @@ export const BlogIndexPage: React.FC<BlogIndexPageProps> = ({ onNavigate }) => {
     e.preventDefault();
     if (!newsletterEmail.trim()) return;
     soundEngine.playPop();
+    const mailtoUrl = `mailto:wonderworldkidslearning@gmail.com?subject=Parent%20Newsletter%20Subscription&body=Please%20subscribe%20my%20email%20(${encodeURIComponent(newsletterEmail)})%20to%20Wonder%20World%20Kids%20parenting%20updates.`;
+    window.location.href = mailtoUrl;
     setNewsletterSubscribed(true);
   };
 
