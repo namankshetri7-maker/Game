@@ -7,7 +7,7 @@
  * 4. Parent Trust & Lifetime Access Band
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Play,
   Compass,
@@ -25,6 +25,15 @@ import {
   getStoreProducts,
   ORIGINAL_GAME_SCREENSHOTS,
 } from '../../data/storeCatalog';
+import {
+  ROOM_COLOUR_CHANGE_EVENT,
+  RoomColourId,
+  getRoomColourTheme,
+  getSavedRoomColourId,
+} from '../../data/roomThemes';
+import { WonderWorld3DSimulator, WONDER_3D_DIVE_EVENT } from './WonderWorld3DSimulator';
+import { SimulatorFocusId } from '../../engine/wonderWorld3DScene';
+import { ParentsAndKidsSection } from './ParentsAndKidsSection';
 import { StoreSection } from './StoreSection';
 import { WorldEmblem } from './WorldEmblem';
 import { soundEngine } from '../../services/soundEngine';
@@ -34,6 +43,7 @@ interface HomePageProps {
   onNavigate: (route: string, worldId?: string) => void;
   onEnterGame: () => void;
   onOpenLicenseModal?: () => void;
+  onLaunchDemoGame?: (gameId: string) => void;
   storeProducts?: StoreProduct[];
   allStoreProducts?: StoreProduct[];
   bagIds?: string[];
@@ -79,6 +89,7 @@ const WORLD_CARD_PALETTES = [
 export const HomePage: React.FC<HomePageProps> = ({
   onNavigate,
   onOpenLicenseModal,
+  onLaunchDemoGame,
   storeProducts,
   allStoreProducts,
   bagIds = [],
@@ -88,11 +99,29 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenStoreManager = () => {},
 }) => {
   const [selectedHeroIdx, setSelectedHeroIdx] = useState(0);
+  const [roomColourId, setRoomColourId] = useState<RoomColourId>(() => getSavedRoomColourId());
+
+  useEffect(() => {
+    const syncRoomColour = (e: Event) => {
+      const custom = e as CustomEvent<RoomColourId>;
+      setRoomColourId(custom.detail || getSavedRoomColourId());
+    };
+    window.addEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+    return () => window.removeEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+  }, []);
+
+  const activeRoomTheme = getRoomColourTheme(roomColourId);
 
   const resolvedProducts = storeProducts || getStoreProducts(false);
   const resolvedAllProducts = allStoreProducts || getStoreProducts(true);
   const printableBooks = resolvedProducts.filter((p) => p.category !== 'Learning Games');
-  const activeHeroShot = ORIGINAL_GAME_SCREENSHOTS[selectedHeroIdx] || ORIGINAL_GAME_SCREENSHOTS[0];
+  const heroGameScreenshots = ORIGINAL_GAME_SCREENSHOTS.filter(
+    (shot) =>
+      shot.label !== 'Official App Badge' &&
+      !shot.src.includes('1793523005352_538c3f3a') &&
+      !shot.src.includes('pwa-512x512')
+  );
+  const activeHeroShot = heroGameScreenshots[selectedHeroIdx] || heroGameScreenshots[0];
 
   const handleAnchorNav = (e: React.MouseEvent, route: string, worldId?: string) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
@@ -103,32 +132,32 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F6FBFF] text-[#0F294A] font-body selection:bg-amber-300 selection:text-amber-950">
+    <div className={`flex flex-col min-h-screen ${activeRoomTheme.pageBgClass} text-[#0F294A] font-body selection:bg-amber-300 selection:text-amber-950 transition-colors duration-300`}>
       {/* 1. Clean Focused Hero + Real Game Preview */}
-      <section className="relative bg-gradient-to-b from-sky-100/90 via-[#ECF8FF] to-[#F6FBFF] border-b border-sky-200 py-10 sm:py-14 lg:py-18 px-4 sm:px-8">
+      <section className={`relative ${activeRoomTheme.heroBgClass} border-b border-sky-200 py-7 sm:py-14 lg:py-18 px-4 sm:px-8 transition-colors duration-300`}>
         <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
             {/* Left Hero Headline & CTAs */}
             <div className="lg:col-span-7 flex flex-col justify-center">
-              <p className="text-xs sm:text-sm font-bold font-fun uppercase tracking-wider text-sky-700 mb-3">
+              <p className="text-[11px] sm:text-sm font-bold font-fun uppercase tracking-wider text-sky-700 mb-2 sm:mb-3">
                 Early Learning Games &amp; Printable Books · Ages 3–8
               </p>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[3.35rem] font-black font-fun tracking-tight text-[#0F294A] leading-[1.12] mb-5 text-balance">
+              <h1 className="text-[1.75rem] sm:text-5xl lg:text-[3.35rem] font-black font-fun tracking-tight text-[#0F294A] leading-[1.14] mb-3.5 sm:mb-5 text-balance">
                 Interactive{' '}
                 <span className="text-amber-600">Learning Games</span>, Colouring Books &amp;{' '}
                 <span className="text-rose-600">5 Discovery Worlds</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-700 font-medium max-w-2xl mb-7 leading-relaxed">
-                Calm, ad-free early education from preschool through Grade 2—combining 45 offline learning games across maths, phonics, geography, science and logic with screen-free printable PDF workbooks.
+              <p className="text-sm sm:text-lg text-slate-700 font-medium max-w-2xl mb-5 sm:mb-7 leading-relaxed">
+                Calm, ad-free early education for preschool and kids aged 3–5 through Grade 2—combining 45 offline learning games across maths, phonics, geography, science and logic with screen-free printable PDF workbooks.
               </p>
 
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 mb-7">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 mb-5 sm:mb-7">
                 <a
                   href={getRoutePath('demo')}
                   onClick={(e) => handleAnchorNav(e, 'demo')}
-                  className="px-6 py-3.5 rounded-2xl bg-gradient-to-b from-emerald-400 via-emerald-500 to-green-600 hover:from-emerald-300 hover:to-green-500 text-white font-fun font-black text-sm sm:text-base shadow-[0_3px_0_#15803d] active:translate-y-0.5 active:shadow-none flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap border border-emerald-300/60"
+                  className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-2xl bg-gradient-to-b from-emerald-400 via-emerald-500 to-green-600 hover:from-emerald-300 hover:to-green-500 text-white font-fun font-black text-sm sm:text-base shadow-[0_3px_0_#15803d] active:translate-y-0.5 active:shadow-none flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap border border-emerald-300/60"
                 >
                   <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
                   <span>Try Free Demo</span>
@@ -137,7 +166,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <a
                   href={getRoutePath('store')}
                   onClick={(e) => handleAnchorNav(e, 'store')}
-                  className="px-6 py-3.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-amber-950 font-fun font-black text-sm sm:text-base shadow-[0_3px_0_#d97706] active:translate-y-0.5 active:shadow-none flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap border border-amber-200"
+                  className="px-5 py-3 sm:px-6 sm:py-3.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-amber-950 font-fun font-black text-sm sm:text-base shadow-[0_3px_0_#d97706] active:translate-y-0.5 active:shadow-none flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap border border-amber-200"
                 >
                   <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                   <span>Browse Store</span>
@@ -146,7 +175,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <a
                   href={getRoutePath('worlds')}
                   onClick={(e) => handleAnchorNav(e, 'worlds')}
-                  className="px-5 py-3.5 rounded-2xl bg-white hover:bg-sky-50 text-[#0F294A] font-fun font-bold text-sm sm:text-base border-2 border-sky-200 flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap"
+                  className="px-5 py-3 sm:py-3.5 rounded-2xl bg-white hover:bg-sky-50 text-[#0F294A] font-fun font-bold text-sm sm:text-base border-2 border-sky-200 flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap"
                 >
                   <Compass className="w-4 h-4 text-sky-600" />
                   <span>Explore 5 Worlds</span>
@@ -164,7 +193,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
             {/* Right Interactive Showcase (Strictly synced game label + screenshot) */}
             <div className="lg:col-span-5">
-              <div className="w-full rounded-3xl bg-white border-2 border-sky-200 shadow-md p-4 sm:p-5 flex flex-col gap-4">
+              <div className="w-full rounded-2xl sm:rounded-3xl bg-white border-2 border-sky-200 shadow-md p-3 sm:p-5 flex flex-col gap-3 sm:gap-4">
                 <div className="flex items-center justify-between gap-2 text-xs font-bold font-fun text-[#0F294A]">
                   <span className="truncate">Real Game Preview · {activeHeroShot.label}</span>
                   <a
@@ -176,18 +205,18 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </a>
                 </div>
 
-                <div className="grid grid-cols-12 gap-3 items-stretch">
-                  <div className="col-span-8 rounded-2xl overflow-hidden bg-sky-50 border border-sky-200 flex items-center justify-center p-1.5">
+                <div className="grid grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
+                  <div className="col-span-8 rounded-xl sm:rounded-2xl overflow-hidden bg-sky-50 border border-sky-200 flex items-center justify-center p-1 sm:p-1.5">
                     <img
                       src={activeHeroShot.src}
                       alt={activeHeroShot.alt}
                       referrerPolicy="no-referrer"
-                      className="w-full h-[300px] sm:h-[340px] object-contain rounded-xl"
+                      className="w-full h-[220px] sm:h-[340px] object-contain rounded-lg sm:rounded-xl"
                     />
                   </div>
 
-                  <div className="col-span-4 flex flex-col gap-2 justify-between">
-                    {ORIGINAL_GAME_SCREENSHOTS.map((shot, idx) => {
+                  <div className="col-span-4 flex flex-col gap-1.5 sm:gap-2 justify-between">
+                    {heroGameScreenshots.map((shot, idx) => {
                       const isSelected = idx === selectedHeroIdx;
                       return (
                         <button
@@ -209,7 +238,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                             src={shot.src}
                             alt={shot.alt}
                             referrerPolicy="no-referrer"
-                            className="w-full h-14 sm:h-16 object-cover object-top rounded-lg"
+                            className="w-full h-11 sm:h-16 object-cover object-top rounded-lg"
                           />
                         </button>
                       );
@@ -222,14 +251,87 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </section>
 
-      {/* 2. Explore the 5 Early Learning Worlds + Printable Books */}
-      <section id="worlds" className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-18 w-full">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+      {/* 2. Open-World Interactive 3D Wonder Archipelago & Age Level Simulator */}
+      <section
+        id="wonder-world-3d"
+        aria-labelledby="wonder-world-3d-heading"
+        className="max-w-7xl mx-auto px-3.5 sm:px-8 pt-9 sm:pt-16 pb-3 sm:pb-4 w-full"
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
+          <div className="max-w-2xl">
+            <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider font-fun mb-1 text-sky-700">
+              Open-World 3D Island Explorer · Mirrors All 5 Game Worlds
+            </p>
+            <h2
+              id="wonder-world-3d-heading"
+              className="text-2xl sm:text-4xl font-black font-fun text-[#0F294A] tracking-tight text-balance"
+            >
+              Dive Into the 3D Wonder World Islands
+            </h2>
+            <p className="text-xs sm:text-base text-slate-600 mt-1.5 sm:mt-2 leading-relaxed">
+              Orbit the archipelago or tap Dive Into World to walk Wonder Bunny across rainbow bridges, visit exact game landmarks (Dino Addition, Word Builder Bee, Earth Globe, Animal Science, Logic Maze), collect golden stars, and switch ages 3–8 in real time.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                window.dispatchEvent(
+                  new CustomEvent(WONDER_3D_DIVE_EVENT, {
+                    detail: { worldId: 'overview', fullscreen: true },
+                  })
+                );
+              }}
+              className="px-4 py-2 rounded-xl bg-[#0F294A] hover:bg-sky-900 text-white font-fun font-bold text-xs sm:text-sm shadow-xs transition cursor-pointer whitespace-nowrap"
+            >
+              Open Full Screen 3D
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                window.dispatchEvent(new CustomEvent(WONDER_3D_DIVE_EVENT, { detail: 'world_math' }));
+              }}
+              className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-xs sm:text-sm border border-amber-500/40 shadow-xs transition cursor-pointer whitespace-nowrap"
+            >
+              Dive as Wonder Bunny →
+            </button>
+            <a
+              href={getRoutePath('demo')}
+              onClick={(e) => handleAnchorNav(e, 'demo')}
+              className="inline-flex items-center gap-1.5 text-sm font-bold font-fun text-emerald-700 hover:text-emerald-900 whitespace-nowrap"
+            >
+              <span>Fullscreen Game Demo</span>
+              <ChevronRight className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+
+        <WonderWorld3DSimulator
+          onNavigate={onNavigate}
+          onLaunchDemoGame={onLaunchDemoGame}
+        />
+      </section>
+
+      {/* 3. Dedicated Parents & Kids Section */}
+      <ParentsAndKidsSection
+        storeProducts={resolvedProducts}
+        onNavigate={onNavigate}
+        onViewProduct={(slug) =>
+          onViewProduct ? onViewProduct(slug) : onNavigate('store_product', slug)
+        }
+        onLaunchDemoGame={onLaunchDemoGame}
+      />
+
+      {/* 4. Explore the 5 Early Learning Worlds + Printable Books */}
+      <section id="worlds" className="max-w-7xl mx-auto px-3.5 sm:px-8 py-10 sm:py-18 w-full">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider font-fun mb-1.5 text-sky-700">
               Early Learning Curriculum · Interactive Worlds &amp; Books
             </p>
-            <h2 className="text-3xl sm:text-4xl font-black font-fun text-[#0F294A] tracking-tight text-balance">
+            <h2 className="text-2xl sm:text-4xl font-black font-fun text-[#0F294A] tracking-tight text-balance">
               Explore Our 5 Wonder Worlds &amp; Printable Books
             </h2>
           </div>
@@ -278,9 +380,28 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                 </div>
 
-                <div className={`pt-4 border-t border-black/10 flex items-center justify-between text-xs font-black font-fun ${theme.cta}`}>
-                  <span>Explore {world.title}</span>
-                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                <div className={`pt-4 border-t border-black/10 flex items-center justify-between gap-2 text-xs font-black font-fun ${theme.cta}`}>
+                  <span className="inline-flex items-center gap-1">
+                    <span>Explore {world.title}</span>
+                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      soundEngine.playPop();
+                      window.dispatchEvent(
+                        new CustomEvent(WONDER_3D_DIVE_EVENT, {
+                          detail: world.id as SimulatorFocusId,
+                        })
+                      );
+                      document.getElementById('wonder-world-3d')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white/90 hover:bg-white border border-black/10 text-[#0F294A] font-fun font-bold text-[11px] shadow-2xs transition cursor-pointer shrink-0"
+                  >
+                    Dive in 3D
+                  </button>
                 </div>
               </a>
             );
@@ -339,9 +460,9 @@ export const HomePage: React.FC<HomePageProps> = ({
       />
 
       {/* 4. Early Learning Promise & One-Time Family Unlock */}
-      <section id="about" className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-18 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-7 bg-white rounded-3xl p-8 sm:p-10 border-2 border-sky-200 shadow-xs flex flex-col justify-between gap-6">
+      <section id="about" className="max-w-7xl mx-auto px-3.5 sm:px-8 py-10 sm:py-18 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
+          <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-10 border-2 border-sky-200 shadow-xs flex flex-col justify-between gap-6">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider font-fun mb-2 text-sky-700">
                 Our Learning Priority

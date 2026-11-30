@@ -160,8 +160,8 @@ export const INITIAL_BLOG_POSTS: BlogPostRecord[] = [
     publishedDate: '2026-11-24',
     author: 'Dr. Emily Watson (Child Development Specialist)',
     coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
-    coverAlt: 'Turn screen time into active learning time for kids',
-    keywords: 'turn screen time into learning time, educational screen time kids, active vs passive screen time toddlers, interactive learning games',
+    coverAlt: 'Turn screen time into active learning time for early learners and kids aged 3 to 5',
+    keywords: 'turn screen time into learning time, educational screen time kids aged 3-5, early learners learning app, preschool learning games, active vs passive screen time toddlers, wonder world kids',
     isPublished: true,
     isFeatured: true,
     content: [
@@ -208,8 +208,8 @@ export const INITIAL_BLOG_POSTS: BlogPostRecord[] = [
     publishedDate: '2026-11-24',
     author: 'Wonder World Kids Early Learning Team',
     coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
-    coverAlt: '25 offline activities for kids at home',
-    keywords: 'offline activities for kids, screen-free kids activities at home, fun indoor games toddlers, preschool learning activities',
+    coverAlt: '25 offline preschool learning activities for kids aged 3 to 5 at home',
+    keywords: 'offline activities for kids, screen-free kids activities at home, early learners home activities, preschool learning activities ages 3-5, fun indoor games toddlers',
     isPublished: true,
     isFeatured: true,
     content: [
@@ -305,8 +305,8 @@ export const INITIAL_BLOG_POSTS: BlogPostRecord[] = [
     publishedDate: '2026-11-24',
     author: 'Wonder World Kids Early Learning Team',
     coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
-    coverAlt: 'Kindergarten readiness guide for parents',
-    keywords: 'kindergarten readiness skills, preschool preparation guide, what kids should know before kindergarten, school readiness checklist',
+    coverAlt: 'Preschool and kindergarten readiness guide for kids aged 3 to 5',
+    keywords: 'kindergarten readiness skills, preschool preparation guide, early learners ages 3-5 checklist, what kids aged 3-5 should know before kindergarten, preschool workbook',
     isPublished: true,
     isFeatured: false,
     content: [
@@ -347,8 +347,8 @@ export const INITIAL_BLOG_POSTS: BlogPostRecord[] = [
     publishedDate: '2026-11-24',
     author: 'Sarah Jenkins (Early Childhood Educator)',
     coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
-    coverAlt: 'Teaching numbers colours and shapes to preschoolers',
-    keywords: 'teach numbers preschoolers, learning colours shapes toddlers, early math preschool activities, multi-sensory learning kids',
+    coverAlt: 'Teaching numbers colours and shapes to preschoolers aged 3 to 5',
+    keywords: 'teach numbers preschoolers, learning colours shapes kids aged 3-5, early learners math activities, preschool math games, multi-sensory learning kids',
     isPublished: true,
     isFeatured: false,
     content: [
@@ -388,8 +388,8 @@ export const INITIAL_BLOG_POSTS: BlogPostRecord[] = [
     publishedDate: '2026-11-24',
     author: 'Dr. Emily Watson (Child Psychologist)',
     coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
-    coverAlt: 'Educational games make learning engaging for kids',
-    keywords: 'educational games kids learning, gamified learning preschoolers, why educational games work, intrinsic motivation children',
+    coverAlt: 'Educational games make preschool learning engaging for early learners',
+    keywords: 'educational games for kids aged 3-5, gamified learning preschoolers, early learners educational games, preschool learning through play, wonder world kids',
     isPublished: true,
     isFeatured: false,
     content: [
@@ -471,8 +471,8 @@ export const INITIAL_BLOG_POSTS: BlogPostRecord[] = [
     publishedDate: '2026-11-24',
     author: 'Wonder World Kids Founders',
     coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
-    coverAlt: 'Wonder World Kids offline learning game for children',
-    keywords: 'Wonder World Kids learning game, offline educational games kids, 45 mini games preschool, one time purchase kids app',
+    coverAlt: 'Wonder World Kids offline preschool learning game for early learners ages 3 to 8',
+    keywords: 'Wonder World Kids learning game, offline educational games kids aged 3-5, preschool learning app early learners, 45 mini games preschool, one time purchase kids app',
     isPublished: true,
     isFeatured: true,
     content: [
@@ -480,7 +480,7 @@ export const INITIAL_BLOG_POSTS: BlogPostRecord[] = [
         heading: 'Our Vision: Meaningful Learning Without Internet Worries',
         paragraphs: [
           'Wonder World Kids was built with a single guiding mission: to help parents transform screen time into meaningful learning time. In a digital marketplace crowded with subscription fees, annoying pop-up ads, and online tracking, we wanted something radically different.',
-          'We created a 100% offline educational game suite that installs directly onto your device with a single one-time activation. Once installed, your child can explore 45 engaging mini-games across 5 magical worlds without ever needing Wi-Fi or cellular data.'
+          'We created a 100% offline educational game suite that installs directly onto your device with a single one-time activation. Once installed, early learners and kids aged 3–5 through Grade 2 can explore 45 engaging mini-games across 5 magical worlds without ever needing Wi-Fi or cellular data.'
         ]
       },
       {
@@ -513,10 +513,190 @@ export const INITIAL_BLOG_POSTS: BlogPostRecord[] = [
         answer: 'Not at all. Once installed as a PWA or downloaded, all 45 mini-games run 100% offline.'
       }
     ]
+  },
+  {
+    id: 'blog_11',
+    slug: 'best-educational-learning-games-for-kids-aged-3-5',
+    title: 'Best Educational Learning Games for Kids Aged 3–5 (Early Learners Guide)',
+    description: 'Discover what makes educational games truly effective for preschool early learners aged 3 to 5—from ad-free phonics and counting 1–20 to gentle tactile problem solving.',
+    category: 'Kindergarten & Preschool Preparation',
+    readTime: '7 min read',
+    publishedDate: '2026-11-30',
+    author: 'Wonder World Kids Early Learning Team',
+    coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
+    coverAlt: 'Best educational learning games for preschool kids aged 3 to 5',
+    keywords: 'educational games for kids aged 3-5, preschool learning games, early learners app, learning games for 3 year olds, learning games for 4 year olds, learning games for 5 year olds, wonder world kids',
+    isPublished: true,
+    isFeatured: true,
+    content: [
+      {
+        heading: 'What Kids Aged 3–5 Actually Need From Learning Games',
+        paragraphs: [
+          'Between ages 3 and 5, early learners experience an explosion in language, number sense, and curiosity. Yet many apps labeled "preschool" overwhelm young eyes with flashing timers, banner ads, and fast-paced arcade mechanics that frustrate small fingers.',
+          'The best educational games for kids aged 3–5 slow down the pace. They feature large visual targets, spoken voice encouragement, zero advertisements, and playful repetition across counting, letter sounds, colours, shapes, and animal discovery.'
+        ]
+      },
+      {
+        heading: 'Core Preschool Skills to Look For in Wonder World Kids',
+        paragraphs: [
+          'Parents choosing an early learning suite for 3- to 5-year-olds should verify that activities support real developmental milestones rather than passive tapping:'
+        ],
+        bulletPoints: [
+          'Early Numeracy (Ages 3–5): Counting 1–20, pairing numbers with objects in Number Safari, and feeding dinosaurs in Dino Addition.',
+          'Phonics & Letter Tracing: Hearing crisp initial letter sounds in Phonics Popsicle and tracing uppercase and lowercase letters in ABC Letter Trace.',
+          'Colours, Shapes & Matching: Visual discrimination in Shape Sorter Express, Color & Shadow Match, and Opposite Animals.',
+          'Memory & Animal Calls: Strengthening auditory and visual working memory with Animal Sound Memory and Memory Card Flip.'
+        ]
+      },
+      {
+        heading: 'Why Ad-Free One-Time Access Matters for Preschoolers',
+        paragraphs: [
+          'Preschool children cannot distinguish between an interactive game button and a disguised advertisement banner. With Wonder World Kids, every world stays inside a closed, offline safe zone guarded by a parent math gate—turning tablet time into calm, confident early learning.'
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: 'Which Wonder World Kids games are best for a 3-year-old beginner?',
+        answer: 'Start with Number Safari, ABC Letter Trace, Color & Shadow Match, Mama & Baby Match, and Shape Sorter Express on Level 1, which use large visuals and gentle voice prompts.'
+      },
+      {
+        question: 'Can both a 3-year-old and a 5-year-old share Wonder World Kids?',
+        answer: 'Yes. Families can create up to 4 separate local child profiles on one device so each child tracks their own stars and sticker album at their own difficulty level.'
+      }
+    ]
+  },
+  {
+    id: 'blog_12',
+    slug: 'preschool-printable-workbooks-vs-learning-apps-ages-3-5',
+    title: 'Preschool Printable Workbooks vs Learning Apps for Kids Aged 3–5',
+    description: 'Should preschoolers learn with printable PDF workbooks or interactive tablet games? Learn how pairing pencil-grip worksheets with Wonder World Kids builds stronger skills for ages 3–5.',
+    category: 'Offline Activities',
+    readTime: '6 min read',
+    publishedDate: '2026-11-30',
+    author: 'Sarah Jenkins (Early Childhood Educator)',
+    coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
+    coverAlt: 'Preschool printable workbooks and offline learning games for kids aged 3 to 5',
+    keywords: 'preschool printable workbooks, early learners pdf workbook, printable activity books ages 3-5, dinosaur colouring book printable, abc alphabet activity book, first maths workbook preschool, wonder world kids store',
+    isPublished: true,
+    isFeatured: true,
+    content: [
+      {
+        heading: 'Why Parents Shouldn\'t Have to Choose Screen-Only or Paper-Only',
+        paragraphs: [
+          'Parents of kids aged 3–5 often wonder whether printable preschool workbooks or interactive learning apps work better. Early childhood educators agree the highest retention happens when both work together: screens deliver spoken phonics audio and instant playful feedback, while paper and crayons build real pencil grip and wrist control.',
+          'Pairing a 15-minute session in Phonics Jungle or Math Magic Valley with a 15-minute colouring or tracing page at the table gives early learners the strengths of both worlds.'
+        ]
+      },
+      {
+        heading: 'Matching Interactive Worlds With Wonder World Kids Printable PDFs',
+        paragraphs: [
+          'Every printable workbook in the Wonder World Kids Store is crafted to echo the exact themes children explore inside our 5 learning islands:'
+        ],
+        bulletPoints: [
+          '42-Page Complete Preschool Workbook With Mia: Covers lines, pre-writing strokes, letters A–Z, numbers, colours, shapes, and cut-and-match fun for ages 3–5.',
+          'My First Maths Adventure Printable Book: Bridges digital Dino Addition with hands-on fruit counting, shapes, and simple number stories.',
+          'Dinosaur World Colouring Book (30 Pages): Builds fine-motor finger strength and calm focus for kids aged 3–5 who love dinosaurs.',
+          'ABC Alphabet Activity Book: Reinforces phonics letter recognition and vocabulary away from screens.'
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: 'Can we print Wonder World Kids PDF workbooks more than once?',
+        answer: 'Yes. Once purchased as an instant digital PDF download, parents can print fresh practice pages at home for personal family use whenever their child wants to try again.'
+      },
+      {
+        question: 'How long should a preschool activity session last for a 3- to 5-year-old?',
+        answer: 'Aim for short, cheerful 10- to 20-minute blocks followed by movement, outdoor play, or hands-on colouring.'
+      }
+    ]
+  },
+  {
+    id: 'blog_13',
+    slug: 'early-learners-milestone-checklist-math-phonics-ages-3-5',
+    title: 'Early Learners Milestone Checklist: Preschool Math & Phonics for Ages 3–5',
+    description: 'A calm parent roadmap of realistic preschool milestones for early learners aged 3, 4, and 5—covering counting, letter sounds, shapes, memory, and emotional readiness.',
+    category: 'Toddler Learning & Development',
+    readTime: '7 min read',
+    publishedDate: '2026-11-30',
+    author: 'Dr. Emily Watson (Child Development Specialist)',
+    coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
+    coverAlt: 'Early learners milestone checklist for preschool kids aged 3 to 5',
+    keywords: 'early learners milestone checklist, preschool math skills ages 3-5, preschool phonics sounds ages 3-5, what should a 4 year old know, number recognition 3 to 5 year olds, wonder world kids',
+    isPublished: true,
+    isFeatured: false,
+    content: [
+      {
+        heading: 'Every Early Learner Grows at Their Own Rhythm',
+        paragraphs: [
+          'Parents searching for preschool learning milestones for kids aged 3–5 often worry when their child masters counting early but takes longer with letter sounds—or vice versa. Variation between age 3 and age 5 is completely normal.',
+          'Instead of rushing worksheets, use milestones as a gentle compass to spot what playful skill to introduce next.'
+        ]
+      },
+      {
+        heading: 'Age-by-Age Preschool Focus: Ages 3, 4, and 5',
+        paragraphs: [
+          'Here is how foundational numeracy, phonics, and thinking skills naturally unfold across the preschool years:'
+        ],
+        bulletPoints: [
+          'Age 3 (Preschool Starter): Names basic colours and circles/squares, counts 1–5 real objects, recognizes the first letter of their name, and matches animal sounds.',
+          'Age 4 (Pre-K Explorer): Counts 1–10 consistently, sorts objects by size or pattern (AB/ABC), identifies 10–15 letter sounds, rhymes simple words, and completes 4- to 6-card memory matches.',
+          'Age 5 (Kindergarten Transition): Counts up to 20, solves visual story addition within 5–10, blends 3-letter CVC words like CAT and SUN, and follows multi-step logic mazes.'
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: 'How does the Wonder World Kids 3D Age Simulator help parents preview milestones?',
+        answer: 'On the Wonder World Kids homepage, parents can toggle Ages 3–4, Ages 5–6, and Ages 7–8 in the 3D Islands Simulator and Parents & Kids Hub to see exact matching games and printable books for each stage.'
+      }
+    ]
+  },
+  {
+    id: 'blog_14',
+    slug: 'offline-learning-apps-for-preschoolers-travel-guide-ages-3-5',
+    title: 'Ad-Free Offline Learning Apps for Preschoolers: Travel & Road Trip Guide (Ages 3–5)',
+    description: 'Planning a flight or long drive with kids aged 3–5? Discover how 100% offline preschool learning apps keep early learners calm without Wi-Fi, pop-up ads, or buffering.',
+    category: 'Screen Time to Learning Time',
+    readTime: '5 min read',
+    publishedDate: '2026-11-30',
+    author: 'Wonder World Kids Founders',
+    coverImage: '/assets/aistudio/pwa-512x512_ba215e1b.png',
+    coverAlt: 'Offline learning app for preschoolers on airplane and road trips ages 3 to 5',
+    keywords: 'offline learning apps for preschoolers, ad free kids games aged 3-5, no wifi educational app preschool, road trip games for 3-5 year olds, airplane activities preschoolers, wonder world kids pwa',
+    isPublished: true,
+    isFeatured: false,
+    content: [
+      {
+        heading: 'Why Internet-Dependent Kids Apps Fail on Flights and Road Trips',
+        paragraphs: [
+          'Nothing tests a parent\'s patience faster during an airplane takeoff or highway tunnel than an educational app stalling on a spinning "No Internet Connection" screen—or worse, prompting an ad click.',
+          'Choosing a true offline learning app for preschoolers ensures counting, phonics, animal sounds, and puzzle games keep working smoothly in Airplane Mode with zero buffering.'
+        ]
+      },
+      {
+        heading: '5-Minute Pre-Trip Setup for Kids Aged 3–5',
+        paragraphs: [
+          'Prepare a distraction-free travel kit before leaving the house:'
+        ],
+        bulletPoints: [
+          'Install Once Offline: Open Wonder World Kids on your iPad, iPhone, Android tablet, or laptop and follow the one-tap Home Screen or local bundle install.',
+          'Pack Screen-Free Printables: Slip 10 printed pages from Dinosaur World or My Christmas Activity Book plus triangle crayons into your carry-on bag.',
+          'Set Child Profiles & Timers: Pick your child\'s room colour theme and configure a calm session limit in the Parent Dashboard before boarding.'
+        ]
+      }
+    ],
+    faqs: [
+      {
+        question: 'Does Wonder World Kids work in Airplane Mode on iPad and Android tablets?',
+        answer: 'Yes. Once installed to your device home screen or downloaded as a local bundle, all 45 games, synthesized phonics voices, and animal sounds work with zero Wi-Fi.'
+      }
+    ]
   }
 ];
 
-export const BLOG_STORAGE_KEY = 'wonder_world_kids_blog_posts_v1';
+export const BLOG_STORAGE_KEY = 'wonder_world_kids_blog_posts_v2';
 
 export function getAllBlogPosts(): BlogPostRecord[] {
   if (typeof window === 'undefined') return INITIAL_BLOG_POSTS;
@@ -525,7 +705,9 @@ export function getAllBlogPosts(): BlogPostRecord[] {
     if (stored) {
       const parsed = JSON.parse(stored);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        const storedIds = new Set(parsed.map((p: BlogPostRecord) => p.id));
+        const missingBuiltIns = INITIAL_BLOG_POSTS.filter((p) => !storedIds.has(p.id));
+        return missingBuiltIns.length > 0 ? [...parsed, ...missingBuiltIns] : parsed;
       }
     }
   } catch (e) {

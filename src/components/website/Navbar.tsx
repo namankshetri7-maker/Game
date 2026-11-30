@@ -2,11 +2,19 @@
  * Wonder World Kids Learning Website Header / Navigation Bar
  * Clean 1-row 3-zone top bar: Home emblem | Single-row Nav Links | Uncrowded Action Cluster.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrandLogo } from '../BrandLogo';
 import { soundEngine } from '../../services/soundEngine';
-import { Play, Menu, X, KeyRound, ShoppingBag, ChevronRight } from 'lucide-react';
+import { Play, Menu, X, KeyRound, ShoppingBag, ChevronRight, Palette, Check } from 'lucide-react';
 import { getRoutePath } from '../../services/seoManager';
+import {
+  ROOM_COLOUR_THEMES,
+  ROOM_COLOUR_CHANGE_EVENT,
+  RoomColourId,
+  getRoomColourTheme,
+  getSavedRoomColourId,
+  saveRoomColourId,
+} from '../../data/roomThemes';
 
 interface NavbarProps {
   currentRoute: string;
@@ -23,6 +31,24 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenBag,
 }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [roomColourId, setRoomColourId] = useState<RoomColourId>(() => getSavedRoomColourId());
+
+  useEffect(() => {
+    const syncRoomColour = (e: Event) => {
+      const custom = e as CustomEvent<RoomColourId>;
+      setRoomColourId(custom.detail || getSavedRoomColourId());
+    };
+    window.addEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+    return () => window.removeEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+  }, []);
+
+  const activeRoomTheme = getRoomColourTheme(roomColourId);
+
+  const handleSelectRoomColour = (id: RoomColourId) => {
+    soundEngine.playPop();
+    setRoomColourId(id);
+    saveRoomColourId(id);
+  };
 
   const navItems = [
     { label: 'Home', route: 'home' },
@@ -44,7 +70,58 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-[100] bg-white/95 backdrop-blur-xl border-b-2 border-sky-200 font-body shadow-xs pt-[env(safe-area-inset-top)]">
-      <div className="max-w-7xl mx-auto h-16 pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 flex items-center justify-between gap-3 lg:gap-8">
+      {/* Top-of-Website Pick Room Colour Strip */}
+      <div className={`${activeRoomTheme.pageBgClass} border-b border-sky-200/70 transition-colors duration-300`}>
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
+          <span className="hidden sm:inline font-semibold text-slate-600 whitespace-nowrap">
+            Ad-Free Early Learning · Ages 3–8 · 100% Offline App &amp; Printables
+          </span>
+
+          <div
+            className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto"
+            role="group"
+            aria-label="Pick Room Colour"
+          >
+            <span className="inline-flex items-center gap-1 sm:gap-1.5 font-bold font-fun text-[#0F294A] whitespace-nowrap">
+              <Palette className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+              <span>Pick Room Colour</span>
+              <span className="hidden md:inline text-sky-700 font-extrabold">
+                · {activeRoomTheme.name}
+              </span>
+            </span>
+
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+              {ROOM_COLOUR_THEMES.map((theme) => {
+                const isActive = roomColourId === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => handleSelectRoomColour(theme.id)}
+                    aria-label={`Pick room colour: ${theme.name}`}
+                    aria-pressed={isActive}
+                    title={theme.name}
+                    className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
+                      isActive ? 'scale-110' : 'hover:scale-105'
+                    }`}
+                  >
+                    <span
+                      className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full border border-slate-300 shadow-xs flex items-center justify-center ${
+                        isActive ? `ring-2 ring-offset-1 ${theme.ringClass}` : ''
+                      }`}
+                      style={{ backgroundColor: theme.swatchHex }}
+                    >
+                      {isActive && <Check className="w-2.5 h-2.5 text-[#0F294A] stroke-[3]" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto h-14 sm:h-16 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-3 lg:gap-8">
         {/* Zone 1: Circular Explorer Home Emblem */}
         <a
           href={getRoutePath('home')}

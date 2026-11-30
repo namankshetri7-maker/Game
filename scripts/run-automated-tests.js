@@ -1211,15 +1211,260 @@ test('Suite 23: Zero VITE env prompts, no Interactive Kids corner, working e-com
     assert.ok(storeMetaCode.includes(newSlug), `storeMeta.ts must include synced Etsy listing ${newSlug}`);
   }
 
-  // 5. Pick Room Colour selector in StoreSection, StorePage & ProductDetailPage
+  // 5. Pick Room Colour selector at top of website (Navbar) & Store/PDP + 3D Wonder World + Parents & Kids Hub
+  const navbarSrc = fs.readFileSync(path.resolve('src/components/website/Navbar.tsx'), 'utf8');
   const roomThemesSrc = fs.readFileSync(path.resolve('src/data/roomThemes.ts'), 'utf8');
   const storePageSrc = fs.readFileSync(path.resolve('src/components/website/StorePage.tsx'), 'utf8');
   const pdpSrc = fs.readFileSync(path.resolve('src/components/website/ProductDetailPage.tsx'), 'utf8');
+  const sim3dSceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const sim3dCompSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
+  const parentsKidsSrc = fs.readFileSync(path.resolve('src/components/website/ParentsAndKidsSection.tsx'), 'utf8');
+
   assert.ok(roomThemesSrc.includes('ROOM_COLOUR_THEMES') && roomThemesSrc.includes('saveRoomColourId'), 'roomThemes.ts must export room colour palettes and persistence helpers');
+  assert.ok(navbarSrc.includes('Pick Room Colour') && navbarSrc.includes('ROOM_COLOUR_THEMES'), 'Navbar must render top-of-website Pick Room Colour swatch controls');
   assert.ok(storeSection.includes('Pick Room Colour') && storeSection.includes('ROOM_COLOUR_THEMES'), 'StoreSection must render Pick Room Colour swatch controls');
   assert.ok(pdpSrc.includes('Pick Room Colour') && pdpSrc.includes('ROOM_COLOUR_THEMES'), 'ProductDetailPage must render Pick Room Colour wall preview swatches');
   assert.ok(storePageSrc.includes('ROOM_COLOUR_CHANGE_EVENT'), 'StorePage must sync its canvas with the selected room colour');
+
+  assert.ok(sim3dSceneSrc.includes('RoomEnvironment') && sim3dSceneSrc.includes('OrbitControls') && sim3dSceneSrc.includes('dispose'), 'wonderWorld3DScene.ts must configure RoomEnvironment, OrbitControls, and cleanup disposal');
+  assert.ok(sim3dCompSrc.includes('mountWonderWorld3DSimulator') && !sim3dCompSrc.includes('backdrop-blur'), 'WonderWorld3DSimulator must mount WebGL engine without backdrop-blur over canvas');
+  assert.ok(parentsKidsSrc.includes('Parents &amp; Kids Discovery Hub') && parentsKidsSrc.includes('For Parents'), 'ParentsAndKidsSection must provide interactive Parents & Kids hub');
+  assert.ok(homePage.includes('<WonderWorld3DSimulator') && homePage.includes('<ParentsAndKidsSection'), 'HomePage must render WonderWorld3DSimulator and ParentsAndKidsSection');
 });
+
+// =========================================================================
+// SUITE 24: PHONE 3D FRAMING, MOBILE LAYOUT & EARLY LEARNERS (3–5) BLOG SEO
+// =========================================================================
+test('Suite 24: Portrait phone 3D framing, mobile layout & 14 preschool/ages 3-5 SEO blog guides', () => {
+  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const simSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
+  const blogDataSrc = fs.readFileSync(path.resolve('src/data/blogData.ts'), 'utf8');
+  const seoMgrSrc = fs.readFileSync(path.resolve('src/services/seoManager.ts'), 'utf8');
+  const sitemapXml = fs.readFileSync(path.resolve('public/sitemap.xml'), 'utf8');
+  const llmsTxt = fs.readFileSync(path.resolve('public/llms.txt'), 'utf8');
+  const llmsFullTxt = fs.readFileSync(path.resolve('public/llms-full.txt'), 'utf8');
+
+  // 1. Phone-responsive 3D camera FOV & portrait zoom distance framing
+  assert.ok(sceneSrc.includes('getResponsiveFov') && sceneSrc.includes('getResponsivePreset'), 'wonderWorld3DScene.ts must adapt FOV & camera distance for portrait phones');
+  assert.ok(simSrc.includes('h-[420px] sm:h-[540px]'), 'WonderWorld3DSimulator must use phone-friendly canvas height');
+  assert.ok(simSrc.includes('Orbit On'), 'WonderWorld3DSimulator must use compact phone control labels');
+
+  // 2. All 14 blog posts + early learners / preschool / kids aged 3-5 SEO coverage
+  const blogIds = [...blogDataSrc.matchAll(/id:\s*'(blog_\d+)'/g)].map((m) => m[1]);
+  assert.equal(new Set(blogIds).size, 14, `Expected 14 blog articles in blogData.ts, found ${new Set(blogIds).size}`);
+  assert.ok(blogDataSrc.includes('wonder_world_kids_blog_posts_v2'), 'blogData.ts must merge new articles cleanly via v2 key');
+  assert.ok(blogDataSrc.includes('early learners') && blogDataSrc.includes('kids aged 3–5') && blogDataSrc.includes('preschool'), 'blogData.ts must target early learners, preschool, and kids aged 3-5');
+
+  const newSlugs = [
+    'best-educational-learning-games-for-kids-aged-3-5',
+    'preschool-printable-workbooks-vs-learning-apps-ages-3-5',
+    'early-learners-milestone-checklist-math-phonics-ages-3-5',
+    'offline-learning-apps-for-preschoolers-travel-guide-ages-3-5',
+  ];
+  for (const slug of newSlugs) {
+    assert.ok(blogDataSrc.includes(slug), `blogData.ts must include ${slug}`);
+    assert.ok(sitemapXml.includes(`/blog/${slug}`), `sitemap.xml must include /blog/${slug}`);
+    assert.ok(llmsTxt.includes(`/blog/${slug}`), `llms.txt must include /blog/${slug}`);
+    assert.ok(llmsFullTxt.includes(`/blog/${slug}`), `llms-full.txt must include /blog/${slug}`);
+  }
+
+  // 3. SEO Manager BlogPosting educational metadata + llms-full synced store catalog
+  assert.ok(seoMgrSrc.includes('early learners') && seoMgrSrc.includes('kids aged 3-5'), 'seoManager.ts must target early learners and kids aged 3-5');
+  assert.ok(seoMgrSrc.includes('educationalLevel:') && seoMgrSrc.includes('EducationalAudience'), 'seoManager.ts BlogPosting schema must declare preschool educationalLevel and parent EducationalAudience');
+  assert.ok(llmsFullTxt.includes('complete-42-page-preschool-workbook') && llmsFullTxt.includes('my-wonderful-2027-kids-calendar'), 'llms-full.txt must sync all 8 store products');
+});
+
+// =========================================================================
+// SUITE 25: OPEN-WORLD 3D WONDER ARCHIPELAGO & BUNNY EXPLORER DIVE MODE
+// =========================================================================
+test('Suite 25: Open-World 3D Wonder Archipelago, game-matched islands, Wonder Bunny avatar & Dive controls', () => {
+  const buildersSrc = fs.readFileSync(path.resolve('src/engine/wonderIslandBuilders.ts'), 'utf8');
+  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const simSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
+  const homeSrc = fs.readFileSync(path.resolve('src/components/website/HomePage.tsx'), 'utf8');
+
+  // 1. Modular builders for Wonder Bunny avatar & 5 game-themed island landmarks
+  assert.ok(buildersSrc.includes('buildWonderBunnyAvatar'), 'wonderIslandBuilders.ts must build articulated Wonder Bunny avatar');
+  for (const fn of [
+    'buildMathMagicIsland',
+    'buildPhonicsJungleIsland',
+    'buildGeographyIsland',
+    'buildAnimalScienceIsland',
+    'buildLogicBrainIsland',
+  ]) {
+    assert.ok(buildersSrc.includes(fn), `wonderIslandBuilders.ts must export ${fn}`);
+  }
+
+  // 2. Open-World archipelago navigation, lagoon bridges, collectibles & dive controller API
+  for (const fn of ['setExploreMode', 'diveIntoWorld', 'setMoveInput', 'triggerJump', 'resetCollectibles']) {
+    assert.ok(sceneSrc.includes(fn), `wonderWorld3DScene.ts must expose ${fn}`);
+  }
+  assert.ok(sceneSrc.includes('getTerrainHeightAt') && sceneSrc.includes('BRIDGE_LINKS'), 'wonderWorld3DScene.ts must solve walkable elevation across islands and arched bridges');
+  assert.ok(sceneSrc.includes('computeBoundingSphere'), 'wonderWorld3DScene.ts must invoke computeBoundingSphere() on InstancedMesh flora');
+
+  // 3. UI HUD dive controls & touch D-pad without backdrop-blur or pulse clutter
+  assert.ok(simSrc.includes('Walk Forward') && simSrc.includes('Bunny Hop Jump'), 'WonderWorld3DSimulator must render touch D-Pad and hop controls in dive mode');
+  assert.ok(simSrc.includes('WONDER_3D_DIVE_EVENT') && simSrc.includes('Dive Into'), 'WonderWorld3DSimulator must support one-tap Dive Into World transitions');
+  assert.ok(!simSrc.includes('backdrop-blur') && !simSrc.includes('animate-pulse'), 'WonderWorld3DSimulator must keep overlays crisp without backdrop-blur or animate-pulse');
+  assert.ok(homeSrc.includes('WONDER_3D_DIVE_EVENT') && homeSrc.includes('Dive in 3D'), 'HomePage world cards must wire direct Dive in 3D buttons');
+  assert.ok(homeSrc.includes('heroGameScreenshots') && homeSrc.includes("shot.label !== 'Official App Badge'"), 'HomePage Real Game Preview must exclude the app logo badge');
+  assert.ok(fs.existsSync(path.resolve('public/assets/aistudio/1793523005352_538c3f3a.png')), 'App badge asset file must remain safely intact for game/manifest use');
+});
+
+// =========================================================================
+// SUITE 26: BUNNY BUILD / CREATE / LIVE SANDBOX & PHONE FULL-SCREEN VIEW
+// =========================================================================
+test('Suite 26: Persistent Bunny Build/Create/Live sandbox, Day/Sunset/Night atmosphere & Phone Full Screen mode', async () => {
+  const esbuild = await import('esbuild');
+  const sandboxSrc = fs.readFileSync(path.resolve('src/data/bunnySandboxState.ts'), 'utf8');
+  const buildersSrc = fs.readFileSync(path.resolve('src/engine/wonderIslandBuilders.ts'), 'utf8');
+  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const simSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
+  const homeSrc = fs.readFileSync(path.resolve('src/components/website/HomePage.tsx'), 'utf8');
+
+  // 1. Runtime test of bunnySandboxState persistence & starter village
+  const transformed = esbuild.transformSync(sandboxSrc, { loader: 'ts', format: 'esm' });
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(transformed.code).toString('base64')}`;
+
+  const memStore = new Map();
+  const prevLS = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+    setItem: (k, v) => memStore.set(k, String(v)),
+    removeItem: (k) => memStore.delete(k),
+    clear: () => memStore.clear(),
+  };
+
+  try {
+    const mod = await import(moduleUrl);
+    assert.equal(mod.BUNNY_CREATION_CATALOG.length, 6, 'Bunny sandbox must offer 6 creation types');
+    const defaults = mod.loadBunnySandboxState();
+    assert.ok(defaults.creations.some((c) => c.type === 'cottage'), 'Starter village must include Cozy Bunny Cottage');
+
+    const updatedState = {
+      ...defaults,
+      timeOfDay: 'sunset',
+      cozyHearts: 5,
+      interactionsCount: 2,
+      creations: [
+        ...defaults.creations,
+        { id: 'test_tree_1', type: 'tree', x: 3.1, y: 0.78, z: -1.4, rotationY: 0.5, worldId: 'overview', createdAt: 1700000001000 },
+      ],
+    };
+    mod.saveBunnySandboxState(updatedState);
+    const reloaded = mod.loadBunnySandboxState();
+    assert.equal(reloaded.timeOfDay, 'sunset', 'Saved timeOfDay must persist');
+    assert.equal(reloaded.cozyHearts, 5, 'Saved cozyHearts must persist');
+    assert.equal(reloaded.creations.length, defaults.creations.length + 1, 'Built tree must persist cleanly');
+  } finally {
+    globalThis.localStorage = prevLS;
+  }
+
+  // 2. 3D Builder & Scene interactive controls
+  assert.ok(buildersSrc.includes('export function buildBunnyCreationMesh'), 'wonderIslandBuilders must build composite creation meshes');
+  for (const fn of ['setBuildTool', 'placeCreationAtBunny', 'undoLastCreation', 'setTimeOfDay', 'triggerBunnyAction']) {
+    assert.ok(sceneSrc.includes(fn), `wonderWorld3DScene.ts must expose ${fn}`);
+  }
+
+  // 3. Phone Full-Screen expand & clean interactive Build/Live HUD
+  assert.ok(simSrc.includes('Full Screen') && simSrc.includes('h-[100dvh]'), 'WonderWorld3DSimulator must offer mobile-friendly Full Screen viewport mode');
+  assert.ok(simSrc.includes('Place Here') && simSrc.includes('Cozy Rest') && simSrc.includes('Interact / Live'), 'WonderWorld3DSimulator must expose Build & Live controls');
+  assert.ok(homeSrc.includes('Open Full Screen 3D'), 'HomePage must include one-tap Open Full Screen 3D trigger');
+});
+
+// =========================================================================
+// SUITE 27: SMOOTH 360 ANALOG CONTROLS, NPC FRIENDS, VEHICLES & VILLAGE SHOP
+// =========================================================================
+test('Suite 27: Smooth 360 controls, 6 NPC friends/sweetheart, vehicles & in-world Village Shop', async () => {
+  const esbuild = await import('esbuild');
+  const sandboxSrc = fs.readFileSync(path.resolve('src/data/bunnySandboxState.ts'), 'utf8');
+  const buildersSrc = fs.readFileSync(path.resolve('src/engine/wonderIslandBuilders.ts'), 'utf8');
+  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const simSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
+
+  const transformed = esbuild.transformSync(sandboxSrc, { loader: 'ts', format: 'esm' });
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(transformed.code).toString('base64')}`;
+
+  const memStore = new Map();
+  const prevLS = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+    setItem: (k, v) => memStore.set(k, String(v)),
+    removeItem: (k) => memStore.delete(k),
+    clear: () => memStore.clear(),
+  };
+
+  try {
+    const mod = await import(moduleUrl);
+    assert.equal(mod.BUNNY_NPCS.length, 6, 'Must define 6 unique NPCs (Bella + 5 world keepers)');
+    const bella = mod.BUNNY_NPCS.find((n) => n.id === 'npc_bella');
+    assert.ok(bella && bella.isSweetheart === true, 'Bella Bunny must be configured as sweetheart companion');
+
+    for (const wId of ['overview', 'world_math', 'world_phonics', 'world_geography', 'world_science', 'world_logic']) {
+      assert.ok(mod.BUNNY_NPCS.some((n) => n.worldId === wId), `Every world (${wId}) must have its own interactive character`);
+    }
+
+    assert.equal(mod.BUNNY_SHOP_CATALOG.length, 6, 'Village Shop catalog must list 6 unlockable rides, gifts & home kits');
+    assert.equal(mod.getFriendshipTierLabel(2, true), 'Close Friend');
+    assert.equal(mod.getFriendshipTierLabel(4, true), 'Besties Forever');
+    assert.equal(mod.getFriendshipTierLabel(7, true), 'True Sweethearts');
+    assert.equal(mod.getFriendshipTierLabel(4, false), 'Best Friend');
+
+    const defaults = mod.loadBunnySandboxState();
+    mod.saveBunnySandboxState({
+      ...defaults,
+      wonderCoins: 185,
+      activeVehicle: 'car',
+      companionActive: true,
+      unlockedItemIds: ['ride_car', 'ride_scooter'],
+    });
+    const reloaded = mod.loadBunnySandboxState();
+    assert.equal(reloaded.wonderCoins, 185, 'Saved wonderCoins must persist');
+    assert.equal(reloaded.activeVehicle, 'car', 'Saved vehicle mode must persist');
+    assert.equal(reloaded.companionActive, true, 'Saved Bella companion flag must persist');
+    assert.ok(reloaded.unlockedItemIds.includes('ride_scooter'), 'Unlocked shop rides must persist');
+  } finally {
+    globalThis.localStorage = prevLS;
+  }
+
+  for (const builderFn of [
+    'buildNpcCharacterRig',
+    'buildBunnyCarRig',
+    'buildBunnyScooterRig',
+    'buildBunnyHoverRig',
+    'buildVillageShopBooth',
+  ]) {
+    assert.ok(buildersSrc.includes(`export function ${builderFn}`), `wonderIslandBuilders.ts must export ${builderFn}`);
+  }
+
+  for (const sceneSymbol of [
+    'velX',
+    'velZ',
+    'setVehicle',
+    'setCompanionFollow',
+    'talkToNpc',
+    'honkHorn',
+    'nearNpcId',
+    'nearShop',
+    'navigateToWorld',
+    'navigateToNpc',
+    'navigateToShop',
+    'triggerBoost',
+    'nudgeCameraYaw',
+    'onSyncFloatingAnchors',
+  ]) {
+    assert.ok(sceneSrc.includes(sceneSymbol), `wonderWorld3DScene.ts must implement ${sceneSymbol}`);
+  }
+
+  assert.ok(simSrc.includes('SmoothAnalogJoystick') && simSrc.includes('Smooth 360 Explorer Joystick'), 'WonderWorld3DSimulator must provide continuous 360° analog thumbstick steering');
+  assert.ok(simSrc.includes('Wonder Village Shop') && simSrc.includes('Hang Out / Ride Car'), 'WonderWorld3DSimulator must provide Village Shop & Bella Hang Out UI');
+  assert.ok(simSrc.includes('Island Friends &amp; Sweetheart') && simSrc.includes('Turn Camera Left') && simSrc.includes('Turbo Dash Boost'), 'WonderWorld3DSimulator must provide Friends Go-Visit roster, 1-tap camera turns, and Turbo Dash Boost');
+  assert.ok(!simSrc.includes('backdrop-blur') && !simSrc.includes('animate-pulse'), 'WonderWorld3DSimulator must preserve crisp non-blurred, non-pulsing overlays');
+});
+
+
+
+
 
 
 

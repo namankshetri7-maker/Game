@@ -60,6 +60,12 @@ import { storageService } from './services/storageService';
 import { soundEngine } from './services/soundEngine';
 import { ChildProfile } from './types/game';
 import { WorldThemeProvider, useWorldTheme, WorldThemeId } from './services/WorldThemeContext';
+import {
+  ROOM_COLOUR_CHANGE_EVENT,
+  RoomColourId,
+  getRoomColourTheme,
+  getSavedRoomColourId,
+} from './data/roomThemes';
 
 const ThemeSyncEffect: React.FC<{ worldId: string }> = ({ worldId }) => {
   const { setTheme } = useWorldTheme();
@@ -241,10 +247,22 @@ export default function App() {
 
   // Sound state synced with soundEngine persisted mute
   const [isMuted, setIsMuted] = useState<boolean>(() => soundEngine.getMuted());
+  const [roomColourId, setRoomColourId] = useState<RoomColourId>(() => getSavedRoomColourId());
 
   useEffect(() => {
     return soundEngine.subscribeMute(setIsMuted);
   }, []);
+
+  useEffect(() => {
+    const syncRoomColour = (e: Event) => {
+      const custom = e as CustomEvent<RoomColourId>;
+      setRoomColourId(custom.detail || getSavedRoomColourId());
+    };
+    window.addEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+    return () => window.removeEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+  }, []);
+
+  const activeRoomTheme = getRoomColourTheme(roomColourId);
 
   /**
    * Multi-page URL Navigation helper synced with History API
@@ -756,7 +774,7 @@ export default function App() {
           )}
         </DeviceFrameWrapper>
       ) : (
-        <div className="min-h-screen flex flex-col bg-[#F8FCFF] text-slate-900">
+        <div className={`min-h-screen flex flex-col ${activeRoomTheme.pageBgClass} text-slate-900 transition-colors duration-300`}>
           <Navbar
             currentRoute={route}
             onNavigate={(newRoute) => navigateTo(newRoute as AppRoute)}
@@ -771,6 +789,7 @@ export default function App() {
                 onNavigate={(r, wId) => navigateTo(r as AppRoute, wId)}
                 onEnterGame={() => handleEnterGameApp('world_map')}
                 onOpenLicenseModal={() => setIsLicenseModalOpen(true)}
+                onLaunchDemoGame={(gameId) => handleLaunchDemoMode(gameId)}
                 storeProducts={activeStoreProducts}
                 allStoreProducts={storeProducts}
                 bagIds={bagIds}

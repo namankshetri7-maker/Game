@@ -114,28 +114,28 @@ export const BlogIndexPage: React.FC<BlogIndexPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Hero Header */}
-      <div className="bg-gradient-to-b from-white via-sky-50/60 to-[#F6FBFF] py-12 sm:py-16 px-4 sm:px-8 border-b border-sky-200">
-        <div className="max-w-4xl mx-auto text-center space-y-4">
+      <div className="bg-gradient-to-b from-white via-sky-50/60 to-[#F6FBFF] py-8 sm:py-16 px-4 sm:px-8 border-b border-sky-200">
+        <div className="max-w-4xl mx-auto text-center space-y-3.5 sm:space-y-4">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-100 text-sky-800 font-fun font-bold text-xs shadow-xs">
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>The Wonder World Kids Parenting &amp; Learning Journal</span>
+            <span>Wonder World Kids Early Learners &amp; Parenting Journal</span>
           </span>
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black font-fun text-[#0F294A] tracking-tight">
-            Helping little minds grow through play, discovery and everyday learning.
+          <h1 className="text-2xl sm:text-5xl lg:text-6xl font-black font-fun text-[#0F294A] tracking-tight leading-tight">
+            Helping early learners &amp; preschool kids aged 3–5 grow through play.
           </h1>
-          <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium max-w-2xl mx-auto">
-            Expert parenting guides, screen-free activity ideas, toddler developmental milestones, and kindergarten readiness tips for families worldwide.
+          <p className="text-xs sm:text-base text-slate-700 leading-relaxed font-medium max-w-2xl mx-auto">
+            Expert guides on preschool milestones, learning games for kids aged 3–5, screen-free printable workbooks, phonics, and calm daily routines.
           </p>
 
           {/* Search Bar */}
-          <div className="max-w-xl mx-auto pt-4">
+          <div className="max-w-xl mx-auto pt-2 sm:pt-4">
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search articles by topic, e.g. toddler games, screen time, phonics..."
+                placeholder="Search e.g. preschool, ages 3-5, early learners, phonics, offline..."
                 className="w-full pl-11 pr-4 py-3 rounded-2xl border-2 border-sky-300 bg-white shadow-xs focus:outline-none focus:ring-2 focus:ring-sky-500 text-xs sm:text-sm font-medium text-[#0F294A]"
               />
             </div>
@@ -256,7 +256,7 @@ export const BlogIndexPage: React.FC<BlogIndexPageProps> = ({ onNavigate }) => {
                   key={post.id}
                   className="bg-white rounded-3xl border-2 border-sky-200 shadow-xs hover:border-sky-400 hover:shadow-md transition duration-300 flex flex-col justify-between overflow-hidden group"
                 >
-                  <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-5">
+                  <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between gap-4 sm:gap-5">
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-500 mb-3">
                         <span className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-fun">

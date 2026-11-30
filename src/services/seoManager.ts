@@ -32,7 +32,7 @@ export interface PageSEOConfig {
 const BASE_URL = STORE_CANONICAL_BASE;
 const DEFAULT_IMAGE = `${BASE_URL}/pwa-512x512.png`;
 const DEFAULT_KEYWORDS =
-  'wonder world kids, kids learning game, educational games for kids, preschool learning app, kindergarten games, toddler math games, phonics reading app, homeschool printables, kids colouring books, offline PWA kids app';
+  'wonder world kids, early learners, preschool learning games, kids aged 3-5, kids learning game, educational games for kids aged 3-5, kindergarten games, toddler math games, phonics reading app, homeschool printables, kids colouring books, offline PWA kids app';
 
 const INTERNATIONAL_HREFLANGS = [
   'en-us',
@@ -214,12 +214,12 @@ export const SEO_CONFIGS: Record<string, PageSEOConfig> = {
     description:
       'Play 45 safe, ad-free offline kids learning games across 5 magical worlds. Boost math, reading & STEM skills with Wonder World Kids for ages 3–8. Start now!',
     keywords:
-      'wonder world kids, kids learning game, educational games for kids, preschool learning app, kindergarten games, printable kids colouring books, printable maths workbook, offline pwa kids app',
+      'wonder world kids, early learners, preschool learning games, kids aged 3-5, kids learning game, educational games for kids, preschool learning app, kindergarten games, printable kids colouring books, printable maths workbook, offline pwa kids app',
     canonicalUrl: `${BASE_URL}/`,
     ogType: 'website',
-    ogTitle: 'Wonder World Kids – 45 Offline Kids Learning Games for Ages 3–8',
+    ogTitle: 'Wonder World Kids – Preschool & Early Learning Games for Kids Ages 3–8',
     ogDescription:
-      '45 ad-free offline kids learning games across 5 magical worlds. Boost preschool math, phonics & STEM skills safely with lifetime family access.',
+      '45 ad-free offline kids learning games across 5 magical worlds for early learners, preschool & kids aged 3–5 through Grade 2.',
     ogImage: DEFAULT_IMAGE,
     jsonLd: [
       {
@@ -652,26 +652,26 @@ export const SEO_CONFIGS: Record<string, PageSEOConfig> = {
   },
 
   blog: {
-    title: 'Early Learning & Parenting Blog – Wonder World Kids',
+    title: 'Early Learners, Preschool & Parenting Blog (Ages 3–5) – Wonder World Kids',
     description:
-      'Expert parenting guides, screen-free educational activities, preschool math, phonics tips, and offline learning resources for children ages 3–8.',
+      'Expert parenting guides for early learners, preschool readiness, kids aged 3–5 milestones, phonics, math, and offline learning activities from Wonder World Kids.',
     keywords:
-      'parenting blog kids education, preschool learning tips, screen free activities children, early childhood education articles',
+      'wonder world kids blog, early learners, preschool learning activities, kids aged 3-5, parenting blog kids education, preschool learning tips, screen free activities children, early childhood education articles',
     canonicalUrl: `${BASE_URL}/blog`,
     ogType: 'website',
-    ogTitle: 'Parent & Educator Blog – Wonder World Kids Learning',
+    ogTitle: 'Early Learners & Preschool Parenting Blog – Wonder World Kids',
     ogDescription:
-      'Expert articles and screen-free learning activities for kids ages 3–8.',
+      'Parenting guides, preschool milestones for kids aged 3–5, and screen-free early learning activities.',
     ogImage: DEFAULT_IMAGE,
     ogImageAlt: 'Wonder World Kids Early Learning & Parenting Resource Center',
     jsonLd: [
       {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: 'Wonder World Kids Blog',
+        name: 'Wonder World Kids Parenting & Early Learners Blog',
         url: `${BASE_URL}/blog`,
         description:
-          'Expert articles on early learning, preschool education, and screen-free activities.',
+          'Expert articles on early learners, preschool education for kids aged 3–5, and screen-free activities.',
       },
       {
         '@context': 'https://schema.org',
@@ -700,6 +700,12 @@ export function getBlogPostSEO(slug: string): PageSEOConfig {
       '@type': 'BlogPosting',
       headline: post.title,
       description: post.description,
+      keywords: post.keywords,
+      educationalLevel: ['Early Learners', 'Preschool', 'Ages 3-5', 'Kindergarten'],
+      audience: {
+        '@type': 'EducationalAudience',
+        educationalRole: 'parent',
+      },
       datePublished: post.publishedDate,
       author: {
         '@type': 'Organization',

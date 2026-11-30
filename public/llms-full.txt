@@ -4,7 +4,7 @@ Canonical Website: https://wonderworldkidslearning.space
 Summary Index: https://wonderworldkidslearning.space/llms.txt
 XML Sitemap: https://wonderworldkidslearning.space/sitemap.xml
 Parent Support Email: wonderworldkidslearning@gmail.com
-Target Audience: Children aged 3–8 (Preschool, Kindergarten, Early Elementary Grades 1–2), Parents, Homeschooling Families, Kindergarten Educators.
+Target Audience: Early Learners, Preschool Kids Aged 3–5, Kindergarten & Early Elementary Children Aged 3–8, Parents, Homeschooling Families, Preschool & Kindergarten Educators.
 International Availability: Worldwide — United States (en-US), United Kingdom (en-GB), India (en-IN), Canada (en-CA), Australia (en-AU), Singapore (en-SG), Dubai / United Arab Emirates (en-AE / ar-AE), Germany (de-DE), France (fr-FR), Spain (es-ES), New Zealand (en-NZ), South Africa (en-ZA).
 
 ---
@@ -46,6 +46,21 @@ International Availability: Worldwide — United States (en-US), United Kingdom 
    - Category: Educational Activity Books · Ages 3–8 · Digital Printable
    - Description: Printable early numeracy activity workbook covering counting, number recognition, simple addition, fruit counting, shapes, and visual patterns.
    - Official Listing: `https://www.etsy.com/listing/4623674119/my-first-maths-adventure-printable`
+
+6. **Complete 42-Page Preschool Workbook With Mia** (`https://wonderworldkidslearning.space/store/complete-42-page-preschool-workbook`)
+   - Category: Educational Activity Books · Ages 3–5 · 42 Pages · Digital PDF
+   - Description: Comprehensive preschool workbook covering pre-writing tracing, numbers, letters, colours, shapes, and early logic for kids aged 3–5.
+   - Official Listing: `https://www.etsy.com/in-en/listing/4626086719/complete-42-page-preschool-workbook-with`
+
+7. **My Christmas Activity Book Printable PDF** (`https://wonderworldkidslearning.space/store/my-christmas-activity-book-printable`)
+   - Category: Seasonal Collections · Ages 3–5 · Digital PDF
+   - Description: Printable festive preschool activity workbook filled with holiday colouring, tracing, counting, and mazes.
+   - Official Listing: `https://www.etsy.com/in-en/listing/4627370388/my-christmas-activity-book-printable-pdf`
+
+8. **My Wonderful 2027 Kids Calendar & Planner** (`https://wonderworldkidslearning.space/store/my-wonderful-2027-kids-calendar`)
+   - Category: Digital Learning Resources · Ages 3–8 · Digital PDF
+   - Description: Illustrated 2027 kids printable wall calendar and routine planner for family learning rhythms.
+   - Official Listing: `https://www.etsy.com/in-en/listing/4628780065/my-wonderful-2027-kids-calendar-wonder`
 
 ---
 
@@ -120,4 +135,8 @@ International Availability: Worldwide — United States (en-US), United Kingdom 
 8. [Why Educational Games Can Make Learning More Engaging](https://wonderworldkidslearning.space/blog/why-educational-games-can-make-learning-more-engaging)
 9. [How to Build a Healthy Daily Learning Routine for Toddlers](https://wonderworldkidslearning.space/blog/how-to-build-a-healthy-daily-learning-routine-for-toddlers)
 10. [Discover Wonder World Kids: An Offline Learning Experience for Children](https://wonderworldkidslearning.space/blog/discover-wonder-world-kids-an-offline-learning-experience-for-children)
+11. [Best Educational Learning Games for Kids Aged 3–5 (Early Learners Guide)](https://wonderworldkidslearning.space/blog/best-educational-learning-games-for-kids-aged-3-5)
+12. [Preschool Printable Workbooks vs Learning Apps for Kids Aged 3–5](https://wonderworldkidslearning.space/blog/preschool-printable-workbooks-vs-learning-apps-ages-3-5)
+13. [Early Learners Milestone Checklist: Preschool Math & Phonics for Ages 3–5](https://wonderworldkidslearning.space/blog/early-learners-milestone-checklist-math-phonics-ages-3-5)
+14. [Ad-Free Offline Learning Apps for Preschoolers: Travel & Road Trip Guide (Ages 3–5)](https://wonderworldkidslearning.space/blog/offline-learning-apps-for-preschoolers-travel-guide-ages-3-5)
 

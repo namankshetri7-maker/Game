@@ -96,9 +96,9 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ post, onNavigate }) 
         </div>
       </div>
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-8 pt-10 sm:pt-14">
+      <main className="max-w-4xl mx-auto px-4 sm:px-8 pt-7 sm:pt-14">
         {/* Article Header */}
-        <header className="mb-10 pb-8 border-b border-sky-200">
+        <header className="mb-7 sm:mb-10 pb-6 sm:pb-8 border-b border-sky-200">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-500">
               <span className="px-3 py-1 rounded-xl bg-sky-100 text-sky-800 font-fun">
@@ -137,7 +137,7 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ post, onNavigate }) 
         </header>
 
         {/* Article Body Content */}
-        <div className="bg-white rounded-3xl border-2 border-sky-200 p-6 sm:p-12 shadow-xs space-y-8 mb-12">
+        <div className="bg-white rounded-3xl border-2 border-sky-200 p-5 sm:p-12 shadow-xs space-y-6 sm:space-y-8 mb-10 sm:mb-12">
           {post.content.map((section, idx) => (
             <section key={idx} className="space-y-4">
               {section.heading && (
@@ -151,7 +151,7 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ post, onNavigate }) 
                 </p>
               ))}
               {section.bulletPoints && section.bulletPoints.length > 0 && (
-                <ul className="space-y-3 bg-sky-50/70 p-6 rounded-2xl border border-sky-100 my-4">
+                <ul className="space-y-3 bg-sky-50/70 p-4 sm:p-6 rounded-2xl border border-sky-100 my-4">
                   {section.bulletPoints.map((bp, bpIdx) => (
                     <li key={bpIdx} className="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed flex items-start gap-3">
                       <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-2" />
@@ -162,6 +162,13 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ post, onNavigate }) 
               )}
             </section>
           ))}
+
+          {post.keywords && (
+            <div className="pt-5 border-t border-sky-100 text-xs text-slate-500 leading-relaxed">
+              <span className="font-bold text-[#0F294A] font-fun">Parent Topics: </span>
+              <span>{post.keywords}</span>
+            </div>
+          )}
         </div>
 
         {/* FAQ Section */}
