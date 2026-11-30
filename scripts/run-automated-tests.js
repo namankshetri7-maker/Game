@@ -1210,6 +1210,15 @@ test('Suite 23: Zero VITE env prompts, no Interactive Kids corner, working e-com
   ]) {
     assert.ok(storeMetaCode.includes(newSlug), `storeMeta.ts must include synced Etsy listing ${newSlug}`);
   }
+
+  // 5. Pick Room Colour selector in StoreSection, StorePage & ProductDetailPage
+  const roomThemesSrc = fs.readFileSync(path.resolve('src/data/roomThemes.ts'), 'utf8');
+  const storePageSrc = fs.readFileSync(path.resolve('src/components/website/StorePage.tsx'), 'utf8');
+  const pdpSrc = fs.readFileSync(path.resolve('src/components/website/ProductDetailPage.tsx'), 'utf8');
+  assert.ok(roomThemesSrc.includes('ROOM_COLOUR_THEMES') && roomThemesSrc.includes('saveRoomColourId'), 'roomThemes.ts must export room colour palettes and persistence helpers');
+  assert.ok(storeSection.includes('Pick Room Colour') && storeSection.includes('ROOM_COLOUR_THEMES'), 'StoreSection must render Pick Room Colour swatch controls');
+  assert.ok(pdpSrc.includes('Pick Room Colour') && pdpSrc.includes('ROOM_COLOUR_THEMES'), 'ProductDetailPage must render Pick Room Colour wall preview swatches');
+  assert.ok(storePageSrc.includes('ROOM_COLOUR_CHANGE_EVENT'), 'StorePage must sync its canvas with the selected room colour');
 });
 
 

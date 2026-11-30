@@ -4,7 +4,7 @@
  * tactile Etsy-style visual categories, interactive multi-photo cards, and smooth filters.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ShoppingBag,
   ExternalLink,
@@ -25,6 +25,7 @@ import {
   Printer,
   ShieldCheck,
   Star,
+  Palette,
 } from 'lucide-react';
 import {
   StoreProduct,
@@ -38,6 +39,14 @@ import {
   ORIGINAL_GAME_SCREENSHOTS,
   filterAndSortStoreProducts,
 } from '../../data/storeCatalog';
+import {
+  ROOM_COLOUR_THEMES,
+  ROOM_COLOUR_CHANGE_EVENT,
+  RoomColourId,
+  getRoomColourTheme,
+  getSavedRoomColourId,
+  saveRoomColourId,
+} from '../../data/roomThemes';
 import { getRoutePath } from '../../services/seoManager';
 import { soundEngine } from '../../services/soundEngine';
 
@@ -205,6 +214,31 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
   const [ageGroup, setAgeGroup] = useState<StoreAgeFilter>('All');
   const [formatFilter, setFormatFilter] = useState<StoreFormatFilter>('All');
   const [sortBy, setSortBy] = useState<StoreSortOption>('featured');
+  const [roomColourId, setRoomColourId] = useState<RoomColourId>(() => getSavedRoomColourId());
+
+  useEffect(() => {
+    const syncRoomColour = (e: Event) => {
+      const custom = e as CustomEvent<RoomColourId>;
+      if (custom.detail) {
+        setRoomColourId(custom.detail);
+      } else {
+        setRoomColourId(getSavedRoomColourId());
+      }
+    };
+    window.addEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+    return () => window.removeEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+  }, []);
+
+  const activeRoomTheme = useMemo(
+    () => getRoomColourTheme(roomColourId),
+    [roomColourId]
+  );
+
+  const handleSelectRoomColour = (id: RoomColourId) => {
+    soundEngine.playPop();
+    setRoomColourId(id);
+    saveRoomColourId(id);
+  };
 
   const isDefaultFilterState =
     selectedCategory === DEFAULT_STORE_FILTERS.category &&
@@ -330,7 +364,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
     <section
       id="store"
       aria-labelledby="store-section-heading"
-      className="relative z-10 bg-gradient-to-b from-[#F2FAFF] via-[#FFFBF3] to-[#FFFDF9] text-[#0F294A] py-12 sm:py-16 px-4 sm:px-8 border-y border-sky-200/80 font-body"
+      className={`relative z-10 ${activeRoomTheme.sectionBgClass} text-[#0F294A] py-12 sm:py-16 px-4 sm:px-8 border-y border-sky-200/80 font-body transition-colors duration-300`}
     >
       <div className="max-w-7xl mx-auto">
         {/* Joyful Storybook Header + Bag & Catalog Controls */}
@@ -557,14 +591,58 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 px-1 text-xs">
-            <div className="flex items-center gap-2 text-slate-600 font-semibold tabular-nums">
-              <span>
-                Showing <strong className="text-[#0F294A]">{matchingProducts.length}</strong> of {products.length} items
-              </span>
-              {selectedCategory !== 'All' && (
-                <span className="text-sky-700 font-bold">· {selectedCategory}</span>
-              )}
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-sky-100/80 px-1 text-xs">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2 text-slate-600 font-semibold tabular-nums">
+                <span>
+                  Showing <strong className="text-[#0F294A]">{matchingProducts.length}</strong> of {products.length} items
+                </span>
+                {selectedCategory !== 'All' && (
+                  <span className="text-sky-700 font-bold">· {selectedCategory}</span>
+                )}
+              </div>
+
+              {/* Pick Room Colour Selector */}
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label="Pick Room Colour"
+              >
+                <span className="inline-flex items-center gap-1.5 font-bold font-fun text-[#0F294A]">
+                  <Palette className="w-3.5 h-3.5 text-sky-700" />
+                  <span>Pick Room Colour:</span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {ROOM_COLOUR_THEMES.map((theme) => {
+                    const isActive = roomColourId === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => handleSelectRoomColour(theme.id)}
+                        aria-label={`Pick room colour: ${theme.name}`}
+                        aria-pressed={isActive}
+                        title={theme.name}
+                        className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
+                          isActive ? 'scale-110' : 'hover:scale-105'
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-full border border-slate-300 shadow-xs flex items-center justify-center ${
+                            isActive ? `ring-2 ring-offset-1 ${theme.ringClass}` : ''
+                          }`}
+                          style={{ backgroundColor: theme.swatchHex }}
+                        >
+                          {isActive && <Check className="w-3 h-3 text-[#0F294A] stroke-[3]" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-slate-600 font-semibold">
+                  {activeRoomTheme.name}
+                </span>
+              </div>
             </div>
 
             <div className="flex items-center gap-4">
@@ -596,7 +674,13 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
         {/* Featured Editorial Storybook Spotlight Card */}
         {showFeaturedBanner && featuredApp && (
           <article className="mb-10 bg-white rounded-3xl border-2 border-sky-200/90 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch group">
-            <div className="lg:col-span-6 bg-gradient-to-br from-[#EAF5FF] via-[#F5FAFF] to-[#FFF7E0] p-5 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-sky-100">
+            <div
+              className={`lg:col-span-6 ${
+                roomColourId === 'cream'
+                  ? 'bg-gradient-to-br from-[#EAF5FF] via-[#F5FAFF] to-[#FFF7E0]'
+                  : activeRoomTheme.stageBgClass
+              } p-5 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-sky-100 transition-colors duration-300`}
+            >
               <a
                 href={getRoutePath('store_product', featuredApp.slug)}
                 onClick={(e) => handleLinkClick(e, 'store_product', featuredApp.slug)}
@@ -797,6 +881,8 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
             {gridProducts.map((product) => {
               const isSaved = bagIds.includes(product.id);
               const catTheme = CATEGORY_THEME[product.category] || CATEGORY_THEME.All;
+              const resolvedStageBg =
+                roomColourId === 'cream' ? catTheme.stageBg : activeRoomTheme.stageBgClass;
 
               return (
                 <article
@@ -814,7 +900,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                         src={product.coverImage}
                         alt={product.coverAlt}
                         fallbackTitle={product.name}
-                        stageBg={catTheme.stageBg}
+                        stageBg={resolvedStageBg}
                         galleryImages={product.galleryImages}
                         onOpenDetails={() => onViewProduct(product.slug)}
                       />

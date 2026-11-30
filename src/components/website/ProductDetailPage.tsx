@@ -14,8 +14,17 @@ import {
   ShieldCheck,
   BookOpen,
   Compass,
+  Palette,
 } from 'lucide-react';
 import { StoreProduct, getDefaultMarketplaceButtonLabel } from '../../data/storeCatalog';
+import {
+  ROOM_COLOUR_THEMES,
+  ROOM_COLOUR_CHANGE_EVENT,
+  RoomColourId,
+  getRoomColourTheme,
+  getSavedRoomColourId,
+  saveRoomColourId,
+} from '../../data/roomThemes';
 import { getRoutePath } from '../../services/seoManager';
 import { soundEngine } from '../../services/soundEngine';
 
@@ -40,11 +49,29 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 }) => {
   const [imgError, setImgError] = useState(false);
   const [selectedGalleryIdx, setSelectedGalleryIdx] = useState(0);
+  const [roomColourId, setRoomColourId] = useState<RoomColourId>(() => getSavedRoomColourId());
 
   useEffect(() => {
     setSelectedGalleryIdx(0);
     setImgError(false);
   }, [product?.id]);
+
+  useEffect(() => {
+    const syncRoomColour = (e: Event) => {
+      const custom = e as CustomEvent<RoomColourId>;
+      setRoomColourId(custom.detail || getSavedRoomColourId());
+    };
+    window.addEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+    return () => window.removeEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+  }, []);
+
+  const activeRoomTheme = getRoomColourTheme(roomColourId);
+
+  const handleSelectRoomColour = (id: RoomColourId) => {
+    soundEngine.playPop();
+    setRoomColourId(id);
+    saveRoomColourId(id);
+  };
 
   const handleNav = (e: React.MouseEvent, route: string, worldId?: string) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
@@ -94,7 +121,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     : 'aspect-[4/3] max-w-lg mx-auto';
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#F2FAFF] via-[#FFFBF3] to-[#FFFDF9] text-[#0F294A] font-body pb-20">
+    <div className={`min-h-screen ${activeRoomTheme.sectionBgClass} text-[#0F294A] font-body pb-20 transition-colors duration-300`}>
       {/* Breadcrumb */}
       <div className="bg-white border-b border-sky-200 px-4 sm:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
@@ -140,7 +167,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           {/* Left: Product Cover / Screenshot Gallery */}
           <div className="lg:col-span-5 space-y-4">
             <div
-              className={`w-full ${galleryAspect} rounded-3xl overflow-hidden bg-gradient-to-br from-[#EAF5FF] via-white to-[#FFF7E0] border-2 border-sky-200 shadow-sm p-4 flex items-center justify-center`}
+              className={`w-full ${galleryAspect} rounded-3xl overflow-hidden ${activeRoomTheme.stageBgClass} border-2 ${activeRoomTheme.stageBorderClass} shadow-sm p-4 flex items-center justify-center transition-colors duration-300`}
             >
               {imgError || !activeDisplayImage ? (
                 <div className="w-full h-full flex flex-col items-center justify-center p-10 text-center text-slate-500 bg-sky-50">
@@ -190,6 +217,46 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 ))}
               </div>
             )}
+
+            {/* Pick Room Colour Wall Preview Swatches */}
+            <div
+              className="max-w-lg mx-auto bg-white/90 rounded-2xl border border-sky-200/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+              role="group"
+              aria-label="Pick Room Colour"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-bold font-fun text-[#0F294A]">
+                <Palette className="w-4 h-4 text-sky-700" />
+                <span>Pick Room Colour:</span>
+                <span className="text-sky-700 font-extrabold">{activeRoomTheme.name}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {ROOM_COLOUR_THEMES.map((theme) => {
+                  const isActive = roomColourId === theme.id;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => handleSelectRoomColour(theme.id)}
+                      aria-label={`Pick room colour: ${theme.name}`}
+                      aria-pressed={isActive}
+                      title={theme.name}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
+                        isActive ? 'scale-110' : 'hover:scale-105'
+                      }`}
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-full border border-slate-300 shadow-xs flex items-center justify-center ${
+                          isActive ? `ring-2 ring-offset-1 ${theme.ringClass}` : ''
+                        }`}
+                        style={{ backgroundColor: theme.swatchHex }}
+                      >
+                        {isActive && <Check className="w-3 h-3 text-[#0F294A] stroke-[3]" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Right: Contiguous Purchase Module */}

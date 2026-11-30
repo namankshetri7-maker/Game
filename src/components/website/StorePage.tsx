@@ -2,9 +2,15 @@
  * Wonder World Kids Website - Full Dedicated Storefront Page (/store)
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronRight, ShieldCheck } from 'lucide-react';
 import { StoreProduct } from '../../data/storeCatalog';
+import {
+  ROOM_COLOUR_CHANGE_EVENT,
+  RoomColourId,
+  getRoomColourTheme,
+  getSavedRoomColourId,
+} from '../../data/roomThemes';
 import { StoreSection } from './StoreSection';
 import { getRoutePath } from '../../services/seoManager';
 import { soundEngine } from '../../services/soundEngine';
@@ -30,6 +36,19 @@ export const StorePage: React.FC<StorePageProps> = ({
   onNavigate,
   onOpenManager,
 }) => {
+  const [roomColourId, setRoomColourId] = useState<RoomColourId>(() => getSavedRoomColourId());
+
+  useEffect(() => {
+    const syncRoomColour = (e: Event) => {
+      const custom = e as CustomEvent<RoomColourId>;
+      setRoomColourId(custom.detail || getSavedRoomColourId());
+    };
+    window.addEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+    return () => window.removeEventListener(ROOM_COLOUR_CHANGE_EVENT, syncRoomColour);
+  }, []);
+
+  const activeRoomTheme = getRoomColourTheme(roomColourId);
+
   const handleHomeNav = (e: React.MouseEvent) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
       e.preventDefault();
@@ -39,7 +58,7 @@ export const StorePage: React.FC<StorePageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFBF3] text-[#0F294A] font-body">
+    <div className={`min-h-screen ${activeRoomTheme.pageBgClass} text-[#0F294A] font-body transition-colors duration-300`}>
       {/* Clean Breadcrumb Bar */}
       <div className="bg-white border-b border-sky-200 px-4 sm:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
