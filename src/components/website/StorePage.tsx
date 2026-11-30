@@ -39,7 +39,7 @@ export const StorePage: React.FC<StorePageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F6FBFF] text-[#0F294A] font-body">
+    <div className="min-h-screen bg-[#FFFBF3] text-[#0F294A] font-body">
       {/* Clean Breadcrumb Bar */}
       <div className="bg-white border-b border-sky-200 px-4 sm:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
@@ -55,9 +55,9 @@ export const StorePage: React.FC<StorePageProps> = ({
             <span className="text-[#0F294A] font-bold">Store</span>
           </nav>
 
-          <div className="flex items-center gap-1.5 text-slate-600">
+          <div className="flex items-center gap-1.5 text-slate-600 font-medium">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Official external checkout via Etsy &amp; Gumroad</span>
+            <span>Instant Digital Downloads · Kid-Safe Printables · Offline App</span>
           </div>
         </div>
       </div>

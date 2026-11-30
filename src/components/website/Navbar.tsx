@@ -1,7 +1,6 @@
 /**
  * Wonder World Kids Learning Website Header / Navigation Bar
- * Cross-device aligned (Mac, iPhone with notch safe-area, Android narrow viewports).
- * Clean 3-zone top bar: Circular Home emblem | Centered Nav Links | Uniform Action Cluster.
+ * Clean 1-row 3-zone top bar: Home emblem | Single-row Nav Links | Uncrowded Action Cluster.
  */
 import React, { useState } from 'react';
 import { BrandLogo } from '../BrandLogo';
@@ -45,8 +44,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-[100] bg-white/95 backdrop-blur-xl border-b-2 border-sky-200 font-body shadow-xs pt-[env(safe-area-inset-top)]">
-      <div className="max-w-7xl mx-auto h-16 pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
-        {/* Zone 1: Circular Explorer Home Emblem (text removed cleanly from header) */}
+      <div className="max-w-7xl mx-auto h-16 pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 flex items-center justify-between gap-3 lg:gap-8">
+        {/* Zone 1: Circular Explorer Home Emblem */}
         <a
           href={getRoutePath('home')}
           onClick={(e) => handleLinkClick(e, 'home')}
@@ -57,7 +56,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <BrandLogo size="header" showText={false} themeSurface="light" />
         </a>
 
-        {/* Zone 2: Centered Navigation Links (visible on Mac, iPad landscape & Desktop) */}
+        {/* Zone 2: Centered Single-Row Navigation Links */}
         <nav
           aria-label="Primary Navigation"
           className="hidden md:flex items-center justify-center gap-5 lg:gap-7 text-sm font-bold font-fun flex-1"
@@ -66,7 +65,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             const isActive =
               currentRoute === item.route ||
               (item.route === 'store' && currentRoute === 'store_product') ||
-              (item.route === 'worlds' && currentRoute === 'world_detail');
+              (item.route === 'worlds' && currentRoute === 'world_detail') ||
+              (item.route === 'blog' && currentRoute === 'blog_post');
             return (
               <a
                 key={item.route}
@@ -84,7 +84,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Zone 3: Cross-Device Action Cluster */}
+        {/* Zone 3: Uncrowded Action Cluster */}
         <div className="flex items-center justify-end gap-2 sm:gap-2.5 shrink-0">
           {onOpenBag && (
             <button
@@ -93,38 +93,37 @@ export const Navbar: React.FC<NavbarProps> = ({
                 soundEngine.playPop();
                 onOpenBag();
               }}
-              className="h-10 min-w-[40px] px-2.5 sm:px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0F294A] font-fun font-bold text-xs border border-sky-200 transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-sky-600"
-              aria-label={`Open Saved Bag (${bagCount} items)`}
-              title="Saved Collection Bag"
+              className="h-10 min-w-[44px] px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0F294A] font-fun font-bold text-xs border border-sky-200 transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-sky-600"
+              aria-label={`Open Store Bag (${bagCount} items)`}
+              title="Store Bag"
             >
               <ShoppingBag className="w-4 h-4 text-sky-600 shrink-0" />
               <span className="tabular-nums text-xs">{bagCount}</span>
             </button>
           )}
 
-          {/* Primary Play Action: Meadow-Green Try Free Demo */}
+          {/* Primary Play Action */}
           <a
             href={getRoutePath('demo')}
             onClick={(e) => handleLinkClick(e, 'demo')}
-            className="h-10 px-3 sm:px-4 rounded-xl bg-gradient-to-b from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-fun font-black text-xs shadow-[0_2px_0_#15803d] active:translate-y-0.5 active:shadow-none transition cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap border border-emerald-400/50 focus-visible:outline-2 focus-visible:outline-emerald-700"
+            className="h-10 px-3.5 sm:px-4 rounded-xl bg-gradient-to-b from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white font-fun font-black text-xs shadow-[0_2px_0_#15803d] active:translate-y-0.5 active:shadow-none transition cursor-pointer flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap border border-emerald-400/50 focus-visible:outline-2 focus-visible:outline-emerald-700"
           >
             <Play className="w-3.5 h-3.5 fill-current shrink-0" />
             <span className="hidden sm:inline">Try Free Demo</span>
-            <span className="sm:hidden">Demo</span>
+            <span className="sm:hidden">Free Demo</span>
           </a>
 
-          {/* Primary Family Unlock CTA */}
+          {/* Primary Family Unlock CTA (shown in desktop/tablet bar, and inside mobile drawer on narrow screens) */}
           <a
             href={getRoutePath('pricing')}
             onClick={(e) => handleLinkClick(e, 'pricing')}
-            className="h-10 px-3 sm:px-4 rounded-xl bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-amber-950 font-fun font-black text-xs shadow-[0_2px_0_#d97706] active:translate-y-0.5 active:shadow-none transition cursor-pointer border border-amber-300 flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-amber-700"
+            className="hidden sm:flex h-10 px-4 rounded-xl bg-gradient-to-b from-amber-300 to-amber-400 hover:from-amber-200 hover:to-amber-300 text-amber-950 font-fun font-black text-xs shadow-[0_2px_0_#d97706] active:translate-y-0.5 active:shadow-none transition cursor-pointer border border-amber-300 items-center justify-center gap-1.5 shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-amber-700"
           >
             <KeyRound className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">Unlock Game</span>
-            <span className="sm:hidden">Unlock</span>
+            <span>Unlock Game</span>
           </a>
 
-          {/* Mobile Menu Toggle (iPhone & Android) */}
+          {/* Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => {
@@ -144,14 +143,15 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Responsive Mobile Navigation Drawer (iPhone & Android) */}
+      {/* Responsive Mobile Navigation Drawer */}
       {isMobileMenuOpen && (
         <div className="md:hidden absolute top-full left-0 right-0 bg-white border-b-2 border-sky-200 shadow-lg px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] z-[110] flex flex-col gap-1.5 font-fun">
           {navItems.map((item) => {
             const isActive =
               currentRoute === item.route ||
               (item.route === 'store' && currentRoute === 'store_product') ||
-              (item.route === 'worlds' && currentRoute === 'world_detail');
+              (item.route === 'worlds' && currentRoute === 'world_detail') ||
+              (item.route === 'blog' && currentRoute === 'blog_post');
             return (
               <a
                 key={item.route}
@@ -169,12 +169,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             );
           })}
           <a
-            href={getRoutePath('demo')}
-            onClick={(e) => handleLinkClick(e, 'demo')}
-            className="w-full text-left px-4 py-3 rounded-xl text-sm font-black bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-between cursor-pointer mt-1"
+            href={getRoutePath('pricing')}
+            onClick={(e) => handleLinkClick(e, 'pricing')}
+            className="w-full text-left px-4 py-3 rounded-xl text-sm font-black bg-amber-50 text-amber-950 border border-amber-300 flex items-center justify-between cursor-pointer mt-1"
           >
-            <span>Try Free Interactive Demo</span>
-            <Play className="w-4 h-4 fill-current text-emerald-600" />
+            <span>Unlock Full Game ($9 Lifetime)</span>
+            <KeyRound className="w-4 h-4 text-amber-700" />
           </a>
         </div>
       )}

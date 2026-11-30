@@ -154,15 +154,7 @@ export const ShapeSorterGame: React.FC<ShapeSorterGameProps> = ({
   };
 
   const speakShapeName = (name: string) => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && !soundEngine.getMuted()) {
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(name);
-        utterance.rate = 1.0;
-        utterance.pitch = 1.2;
-        window.speechSynthesis.speak(utterance);
-      } catch {}
-    }
+    soundEngine.speak(name, { rate: 1.0, pitch: 1.2 });
   };
 
   const handleLoadShape = (shape: ShapeItem) => {
@@ -182,6 +174,7 @@ export const ShapeSorterGame: React.FC<ShapeSorterGameProps> = ({
     if (updated.length === targetShapes.length) {
       setIsDeparting(true);
       setStatusMessage('🚂 All aboard! The Shape Express is rolling out!');
+      soundEngine.playTrainWhistle();
       soundEngine.playCelebration();
 
       winTimerRef.current = setTimeout(() => {

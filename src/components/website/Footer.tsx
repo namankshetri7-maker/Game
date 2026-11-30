@@ -1,20 +1,23 @@
 /**
  * Wonder World Kids Learning Website Footer
- * Compact, evenly aligned 12-column grid layout for desktop, tablet, and mobile.
+ * Symmetrical multi-column layout featuring direct Parenting Blog article links alongside Explore, Families, and Support.
  */
 
 import React from 'react';
 import { BrandLogo } from '../BrandLogo';
 import { soundEngine } from '../../services/soundEngine';
-import { Heart, Globe, HelpCircle, Lock, Youtube, Instagram, Facebook } from 'lucide-react';
+import { Heart, Globe, HelpCircle, Lock, BookOpen, ArrowRight, Youtube, Instagram, Facebook } from 'lucide-react';
 import { SOCIAL_LINKS } from '../../data/socialLinks';
 import { getRoutePath } from '../../services/seoManager';
+import { INITIAL_BLOG_POSTS } from '../../data/blogData';
 
 interface FooterProps {
-  onNavigate: (route: string) => void;
+  onNavigate: (route: string, param?: string) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+  const featuredBlogLinks = INITIAL_BLOG_POSTS.filter((p) => p.isPublished && p.isFeatured).slice(0, 4);
+
   const footerColumns = [
     {
       title: 'Explore',
@@ -22,6 +25,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       links: [
         { label: 'Store & Printables', route: 'store' },
         { label: '5 Learning Worlds', route: 'worlds' },
+        { label: 'Parenting Blog', route: 'blog' },
         { label: 'Try Free Demo', route: 'demo' },
         { label: 'Download App', route: 'downloads' },
       ],
@@ -48,20 +52,20 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
     },
   ];
 
-  const handleLinkClick = (e: React.MouseEvent, route: string) => {
+  const handleLinkClick = (e: React.MouseEvent, route: string, param?: string) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
       e.preventDefault();
       soundEngine.playPop();
-      onNavigate(route);
+      onNavigate(route, param);
     }
   };
 
   return (
-    <footer className="bg-[#0F294A] text-sky-100 pt-10 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 border-t-4 border-amber-400 font-body select-none">
+    <footer className="bg-[#0F294A] text-sky-100 pt-11 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 border-t-4 border-amber-400 font-body select-none">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Brand, Support & Channels Block (5/12) */}
-          <div className="lg:col-span-5 space-y-3.5">
+          {/* Left Brand, Support & Channels Block (4/12) */}
+          <div className="lg:col-span-4 space-y-3.5">
             <div className="flex items-center gap-3">
               <BrandLogo size="sm" showText={false} themeSurface="dark" />
               <div className="flex flex-col justify-center leading-tight">
@@ -75,8 +79,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </span>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-sky-100/85 leading-relaxed max-w-md">
-              100% offline early learning games and printable colouring books for kids aged 3–8.
+            <p className="text-xs sm:text-sm text-sky-100/85 leading-relaxed max-w-sm">
+              100% offline early learning games, printable colouring books, and parenting guides for ages 3–8.
             </p>
             <div className="text-xs text-sky-100">
               <span className="text-sky-200/80">Support: </span>
@@ -116,8 +120,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Right Symmetrical 3-Column Navigation Grid (7/12) */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-6 sm:gap-8">
+          {/* Right Symmetrical 4-Column Navigation Grid Including Dedicated Blogs Column (8/12) */}
+          <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-7">
             {footerColumns.map((column) => (
               <div key={column.title} className="space-y-2.5">
                 <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5 font-fun">
@@ -139,6 +143,38 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 </ul>
               </div>
             ))}
+
+            {/* Dedicated Parenting Blogs Column */}
+            <div className="space-y-2.5 col-span-2 sm:col-span-1">
+              <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5 font-fun">
+                <BookOpen className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>Parenting Blogs</span>
+              </h4>
+              <ul className="space-y-2">
+                {featuredBlogLinks.map((post) => (
+                  <li key={post.id}>
+                    <a
+                      href={getRoutePath('blog_post', post.slug)}
+                      onClick={(e) => handleLinkClick(e, 'blog_post', post.slug)}
+                      className="text-xs text-sky-100/85 hover:text-amber-300 transition-colors cursor-pointer block py-0.5 leading-snug line-clamp-2"
+                      title={post.title}
+                    >
+                      {post.title}
+                    </a>
+                  </li>
+                ))}
+                <li className="pt-0.5">
+                  <a
+                    href={getRoutePath('blog')}
+                    onClick={(e) => handleLinkClick(e, 'blog')}
+                    className="inline-flex items-center gap-1 text-xs font-bold font-fun text-amber-300 hover:text-amber-200 transition-colors cursor-pointer"
+                  >
+                    <span>All Blog Guides</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 

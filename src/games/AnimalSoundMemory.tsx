@@ -113,19 +113,11 @@ export const AnimalSoundMemory: React.FC<AnimalSoundMemoryProps> = ({
     setIsProcessing(false);
   }, [pairCount, currentLevel, deckSeed]);
 
-  // Procedural animal audio cue
-  const playAnimalSound = (type: AnimalCard['soundType']) => {
-    // Generate playful frequency bursts for each animal
-    if (type === 'duck') {
-      soundEngine.playSnap();
-    } else if (type === 'cow') {
-      soundEngine.playLetterTone('M');
-    } else if (type === 'frog') {
-      soundEngine.playLetterTone('R');
-    } else if (type === 'lion') {
-      soundEngine.playLetterTone('L');
-    } else {
-      soundEngine.playPop();
+  // Procedural animal audio cue + optional voice label
+  const playAnimalSound = (type: AnimalCard['soundType'], name?: string) => {
+    soundEngine.playAnimalCall(type);
+    if (name) {
+      soundEngine.speak(name, { rate: 0.95, pitch: 1.15 });
     }
   };
 
@@ -134,8 +126,7 @@ export const AnimalSoundMemory: React.FC<AnimalSoundMemoryProps> = ({
     const clickedCard = cards[index];
     if (matchedAnimalIds.includes(clickedCard.animalId)) return;
 
-    soundEngine.playPop();
-    playAnimalSound(clickedCard.soundType);
+    playAnimalSound(clickedCard.soundType, clickedCard.name);
 
     const newFlipped = [...flippedIndices, index];
     setFlippedIndices(newFlipped);

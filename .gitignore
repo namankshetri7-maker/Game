@@ -15,4 +15,9 @@ scripts/test-android-full.js
 stats.json
 dev-dist/
 etsy_orders.json
+offline-releases/
+*.zip
+*.apk
+*.ipa
+*.aab
 

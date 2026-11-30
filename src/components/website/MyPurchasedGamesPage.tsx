@@ -1,13 +1,20 @@
 /**
  * Wonder World Kids Website - My Purchased Games Page (/my-games)
- * Allows customers to retrieve their purchase using local storage entitlement or license key.
+ * Allows customers to retrieve their purchase using local storage entitlement or license key,
+ * install offline PWA, save local bundle, or request Android APK offline delivery.
  */
 
 import React, { useState } from 'react';
 import { soundEngine } from '../../services/soundEngine';
 import { getRoutePath } from '../../services/seoManager';
-import { CheckCircle2, Play, Download, Loader2, KeyRound, ChevronRight } from 'lucide-react';
+import { CheckCircle2, Play, Download, Loader2, KeyRound, ChevronRight, Package, Mail } from 'lucide-react';
 import { licenseService } from '../../services/licenseService';
+import {
+  DIRECT_ANDROID_PACKAGE_MAILTO,
+  downloadLocalOfflineBundle,
+} from '../../config/offlineDelivery';
+
+const GUMROAD_CHECKOUT_URL = 'https://namank3.gumroad.com/l/wvpisb';
 
 interface MyPurchasedGamesPageProps {
   onNavigate: (route: string) => void;
@@ -24,6 +31,7 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [searchVerified, setSearchVerified] = useState<boolean | null>(null);
+  const [bundleSaved, setBundleSaved] = useState(false);
 
   const stored = licenseService.getStoredLicense();
   const isPurchased = stored.isUnlocked;
@@ -49,7 +57,7 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
       }
     } catch {
       setSearchVerified(false);
-      setErrorMessage('Could not connect to Gumroad license verification server.');
+      setErrorMessage('Could not verify license key right now. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -58,6 +66,13 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
   const handleInstallOffline = () => {
     soundEngine.playVictory();
     onNavigate('downloads');
+  };
+
+  const handleSaveLocalBundle = () => {
+    soundEngine.playPop();
+    if (downloadLocalOfflineBundle(stored.licenseKey)) {
+      setBundleSaved(true);
+    }
   };
 
   const handleLink = (e: React.MouseEvent, route: string) => {
@@ -97,12 +112,12 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
             My Purchased Games
           </h1>
           <p className="text-sm sm:text-base text-slate-700 font-medium">
-            Verify your lifetime license or install the game for 100% offline access on any device.
+            Verify your lifetime license, install the offline app, or save your local device bundle without third-party accounts.
           </p>
         </div>
 
         {isPurchased || searchVerified === true ? (
-          <div className="bg-white rounded-3xl border-2 border-emerald-400 p-8 shadow-md mb-8">
+          <div className="bg-white rounded-3xl border-2 border-emerald-400 p-6 sm:p-8 shadow-md mb-8">
             <div className="flex items-center gap-3 mb-6 pb-4 border-b border-emerald-100">
               <CheckCircle2 className="w-8 h-8 text-emerald-600 shrink-0" />
               <div>
@@ -116,7 +131,7 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <button
                 type="button"
                 onClick={() => {
@@ -135,9 +150,36 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
                 className="p-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-bold text-xs shadow-xs flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 border border-amber-500/40"
               >
                 <Download className="w-4 h-4" />
-                <span>Install Offline PWA App</span>
+                <span>Install Offline App &amp; Guides</span>
               </button>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-slate-100">
+              <a
+                href={DIRECT_ANDROID_PACKAGE_MAILTO}
+                onClick={() => soundEngine.playPop()}
+                className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 font-fun font-bold text-xs flex items-center justify-center gap-2 transition"
+              >
+                <Package className="w-4 h-4 text-emerald-700" />
+                <span>Request Android APK</span>
+                <Mail className="w-3.5 h-3.5" />
+              </a>
+
+              <button
+                type="button"
+                onClick={handleSaveLocalBundle}
+                className="p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 font-fun font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+              >
+                <Download className="w-4 h-4 text-sky-700" />
+                <span>iOS / Desktop Local Bundle</span>
+              </button>
+            </div>
+
+            {bundleSaved && (
+              <p className="mt-3 text-xs font-bold text-emerald-700 text-center">
+                Saved WonderWorldKids_Local_Bundle.html to your device!
+              </p>
+            )}
           </div>
         ) : (
           <div className="bg-white rounded-3xl border-2 border-sky-200 p-6 sm:p-8 shadow-xs mb-8">
@@ -145,7 +187,7 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
               Retrieve Your Purchase
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mb-6 leading-relaxed">
-              Enter your lifetime activation key from your purchase receipt or PDF guide below to permanently unlock this device:
+              Enter your lifetime activation key from your purchase receipt or PDF guide below to permanently unlock this device and access offline packages:
             </p>
 
             <form onSubmit={handleVerify} className="flex flex-col sm:flex-row gap-3">
@@ -183,12 +225,12 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
                 <div className="mt-2 text-xs text-slate-600 flex flex-wrap items-center gap-2">
                   <span>Don&apos;t have a license key yet?</span>
                   <a
-                    href="https://namank3.gumroad.com/l/wvpisb"
+                    href={GUMROAD_CHECKOUT_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sky-700 underline font-bold"
                   >
-                    Buy on Gumroad ($9)
+                    Get Lifetime Access ($9)
                   </a>
                 </div>
               </div>
@@ -197,7 +239,7 @@ export const MyPurchasedGamesPage: React.FC<MyPurchasedGamesPageProps> = ({
         )}
 
         <div className="text-center text-xs text-slate-600">
-          Didn&apos;t receive your confirmation email? Contact our support team at{' '}
+          Need help locating your license key? Contact our support team at{' '}
           <a
             href="mailto:wonderworldkidslearning@gmail.com"
             className="text-sky-700 font-bold hover:underline"

@@ -88,10 +88,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const activeDisplayAlt = galleryItems
     ? galleryItems[selectedGalleryIdx]?.alt || product.coverAlt
     : product.coverAlt;
-  const galleryAspect = galleryItems ? 'aspect-[9/16] max-w-[300px] mx-auto' : 'aspect-[4/5] max-w-md mx-auto';
+  const isVerticalPhoneGallery = product.category === 'Learning Games' && Boolean(galleryItems);
+  const galleryAspect = isVerticalPhoneGallery
+    ? 'aspect-[9/16] max-w-[300px] mx-auto'
+    : 'aspect-[4/3] max-w-lg mx-auto';
 
   return (
-    <div className="min-h-screen bg-[#F8FCFF] text-[#0F294A] font-body pb-20">
+    <div className="min-h-screen bg-gradient-to-b from-[#F2FAFF] via-[#FFFBF3] to-[#FFFDF9] text-[#0F294A] font-body pb-20">
       {/* Breadcrumb */}
       <div className="bg-white border-b border-sky-200 px-4 sm:px-8 py-3.5">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
@@ -137,7 +140,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           {/* Left: Product Cover / Screenshot Gallery */}
           <div className="lg:col-span-5 space-y-4">
             <div
-              className={`w-full ${galleryAspect} rounded-3xl overflow-hidden bg-gradient-to-b from-sky-50 via-white to-amber-50/50 border-2 border-sky-200 shadow-sm p-3 flex items-center justify-center`}
+              className={`w-full ${galleryAspect} rounded-3xl overflow-hidden bg-gradient-to-br from-[#EAF5FF] via-white to-[#FFF7E0] border-2 border-sky-200 shadow-sm p-4 flex items-center justify-center`}
             >
               {imgError || !activeDisplayImage ? (
                 <div className="w-full h-full flex flex-col items-center justify-center p-10 text-center text-slate-500 bg-sky-50">
@@ -152,26 +155,26 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   alt={activeDisplayAlt}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
-                  className="w-full h-full object-contain rounded-2xl"
+                  className="w-full h-full object-contain rounded-2xl drop-shadow-sm"
                 />
               )}
             </div>
 
-            {galleryItems && (
-              <div className="grid grid-cols-4 gap-2.5 max-w-md mx-auto">
+            {galleryItems && galleryItems.length > 1 && (
+              <div className="flex flex-wrap items-center justify-center gap-2.5 max-w-lg mx-auto">
                 {galleryItems.map((shot, idx) => (
                   <button
-                    key={shot.src}
+                    key={`${shot.src}-${idx}`}
                     type="button"
                     onClick={() => {
                       soundEngine.playPop();
                       setImgError(false);
                       setSelectedGalleryIdx(idx);
                     }}
-                    className={`rounded-xl overflow-hidden border-2 p-0.5 bg-white transition cursor-pointer ${
+                    className={`w-16 sm:w-20 rounded-xl overflow-hidden border-2 p-1 bg-white transition cursor-pointer ${
                       idx === selectedGalleryIdx
                         ? 'border-amber-400 ring-2 ring-amber-200'
-                        : 'border-sky-200 hover:border-sky-400 opacity-80 hover:opacity-100'
+                        : 'border-sky-200 hover:border-sky-400 opacity-85 hover:opacity-100'
                     }`}
                     title={shot.label}
                   >
@@ -179,7 +182,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       src={shot.src}
                       alt={shot.alt}
                       referrerPolicy="no-referrer"
-                      className="w-full h-16 object-cover object-top rounded-lg"
+                      className={`w-full h-16 rounded-lg ${
+                        isVerticalPhoneGallery ? 'object-cover object-top' : 'object-contain bg-[#F5FAFF]'
+                      }`}
                     />
                   </button>
                 ))}
@@ -188,12 +193,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </div>
 
           {/* Right: Contiguous Purchase Module */}
-          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-10 space-y-6">
+          <div className="lg:col-span-7 bg-white rounded-3xl border-2 border-sky-200 shadow-sm p-6 sm:p-10 space-y-6">
             <div>
-              <div className="text-xs font-semibold text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
-                <span>{product.category}</span>
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
+                <span className="text-sky-700">{product.category}</span>
                 <span aria-hidden="true">·</span>
-                <span className="font-bold text-indigo-700">{product.marketplace}</span>
+                <span className="text-orange-700">{product.marketplace}</span>
                 {product.pages ? (
                   <>
                     <span aria-hidden="true">·</span>
@@ -214,15 +219,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 ) : null}
               </div>
 
-              <h1 className="text-2xl sm:text-4xl font-black font-fun text-slate-900 tracking-tight mb-4">
+              <h1 className="text-2xl sm:text-4xl font-black font-fun text-[#0F294A] tracking-tight mb-4">
                 {product.name}
               </h1>
 
               {/* Price Display (strictly verified pricing only) */}
-              <div className="pb-5 border-b border-slate-200">
+              <div className="pb-5 border-b border-sky-100">
                 {product.price ? (
                   <div className="flex items-baseline gap-2.5">
-                    <span className="text-3xl font-black font-fun text-slate-900 tabular-nums">
+                    <span className="text-3xl font-black font-fun text-[#0F294A] tabular-nums">
                       ${product.price}
                     </span>
                     <span className="text-sm font-semibold text-slate-500">
@@ -243,8 +248,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
             {product.highlights && product.highlights.length > 0 && (
               <div className="space-y-2.5">
-                <h2 className="text-sm font-bold font-fun text-slate-900 uppercase tracking-wide">
-                  What's Included
+                <h2 className="text-sm font-bold font-fun text-[#0F294A] uppercase tracking-wide">
+                  What&apos;s Included
                 </h2>
                 <ul className="space-y-2 text-sm text-slate-700">
                   {product.highlights.map((item) => (
@@ -258,14 +263,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             )}
 
             {/* Primary Marketplace Redirect + Bag Actions */}
-            <div className="pt-4 border-t border-slate-200 space-y-4">
+            <div className="pt-4 border-t border-sky-100 space-y-4">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <a
                   href={product.externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => soundEngine.playPop()}
-                  className="flex-1 py-3.5 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-sm sm:text-base shadow-sm flex items-center justify-center gap-2 transition active:scale-95 whitespace-nowrap"
+                  className="flex-1 py-3.5 px-6 rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-sm sm:text-base border-b-2 border-amber-500/70 shadow-xs flex items-center justify-center gap-2 transition active:scale-95 whitespace-nowrap"
                 >
                   <span>{buyButtonLabel}</span>
                   <ExternalLink className="w-4 h-4" />
@@ -277,10 +282,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     soundEngine.playPop();
                     onToggleBagItem(product.id);
                   }}
-                  className={`py-3.5 px-5 rounded-xl border font-fun font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`py-3.5 px-6 rounded-full border-2 font-fun font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
                     isSaved
                       ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                      : 'bg-white border-slate-300 hover:bg-slate-100 text-slate-800'
+                      : 'bg-sky-50/70 border-sky-200 hover:border-sky-400 text-[#0F294A]'
                   }`}
                 >
                   {isSaved ? (
@@ -290,14 +295,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     </>
                   ) : (
                     <>
-                      <ShoppingBag className="w-4 h-4" />
+                      <ShoppingBag className="w-4 h-4 text-sky-600" />
                       <span>Save to Bag</span>
                     </>
                   )}
                 </button>
               </div>
 
-              <div className="flex items-start gap-2.5 text-xs text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div className="flex items-start gap-2.5 text-xs text-slate-600 bg-[#F4FAFF] p-3.5 rounded-2xl border border-sky-200">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 <span>
                   Clicking <strong>{buyButtonLabel}</strong> takes you directly to our official {product.marketplace} product page to complete your purchase securely.
@@ -306,7 +311,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
 
             {/* Internal Cross-Links */}
-            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-bold font-fun text-indigo-700">
+            <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-bold font-fun text-sky-700">
               <a
                 href={getRoutePath('store')}
                 onClick={(e) => handleNav(e, 'store')}
@@ -337,7 +342,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               {relatedProducts.slice(0, 3).map((rel) => (
                 <article
                   key={rel.id}
-                  className="bg-white rounded-3xl border-2 border-sky-200 shadow-xs overflow-hidden flex flex-col group hover:border-sky-300 transition"
+                  className="bg-white rounded-3xl border-2 border-sky-100 hover:border-amber-300 shadow-xs hover:shadow-lg hover:-translate-y-0.5 overflow-hidden flex flex-col group transition-all duration-200"
                 >
                   <button
                     type="button"
@@ -345,21 +350,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       soundEngine.playPop();
                       onViewProduct(rel.slug);
                     }}
-                    className="w-full aspect-[4/5] overflow-hidden bg-gradient-to-b from-sky-50 via-white to-amber-50/50 p-3 flex items-center justify-center cursor-pointer"
+                    className="w-full aspect-[4/3] overflow-hidden bg-gradient-to-b from-[#EAF5FF] to-[#FFF7E0] p-4 flex items-center justify-center cursor-pointer border-b border-sky-100"
                   >
                     <img
                       src={rel.coverImage}
                       alt={rel.coverAlt}
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-contain rounded-xl transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="w-full h-full object-contain rounded-xl drop-shadow-sm transition-transform duration-300 group-hover:scale-[1.04]"
                     />
                   </button>
                   <div className="p-5 flex-1 flex flex-col justify-between gap-3">
                     <div>
-                      <div className="text-[11px] font-semibold text-slate-500 mb-1">
-                        {rel.category} · {rel.marketplace}
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        <span className="text-sky-700">{rel.category}</span> · {rel.marketplace}
                       </div>
-                      <h3 className="text-base font-bold font-fun text-[#0F294A] mb-1">
+                      <h3 className="text-base font-extrabold font-fun text-[#0F294A] mb-1 group-hover:text-sky-700 transition-colors">
                         {rel.name}
                       </h3>
                       <p className="text-xs text-slate-600 line-clamp-2">{rel.description}</p>

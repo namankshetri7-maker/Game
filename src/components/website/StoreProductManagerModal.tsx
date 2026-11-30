@@ -48,6 +48,7 @@ interface ProductFormState {
   name: string;
   description: string;
   coverImage: string;
+  galleryUrls: string;
   category: StoreCategory;
   pages: string;
   format: string;
@@ -64,6 +65,7 @@ const createEmptyForm = (): ProductFormState => ({
   name: '',
   description: '',
   coverImage: STORE_COVER_PRESETS[1]?.image || '/pwa-512x512.png',
+  galleryUrls: '',
   category: 'Colouring Books',
   pages: '',
   format: 'Digital PDF',
@@ -93,12 +95,17 @@ export const StoreProductManagerModal: React.FC<StoreProductManagerModalProps> =
     soundEngine.playPop();
     setFormError(null);
     setSavedBanner(null);
+    const extraUrls = (product.galleryImages || [])
+      .map((g) => g.src)
+      .filter((u) => u && u !== product.coverImage)
+      .join('\n');
     setForm({
       id: product.id,
       slug: product.slug,
       name: product.name,
       description: product.description,
       coverImage: product.coverImage,
+      galleryUrls: extraUrls,
       category: product.category,
       pages: product.pages ? String(product.pages) : '',
       format: product.format || '',
@@ -146,6 +153,18 @@ export const StoreProductManagerModal: React.FC<StoreProductManagerModalProps> =
       return;
     }
 
+    const parsedExtraUrls = form.galleryUrls
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    for (const url of parsedExtraUrls) {
+      if (!isSafeCoverImageUrl(url)) {
+        setFormError(`Gallery image URL "${url}" must start with https://, http://, or /.`);
+        return;
+      }
+    }
+
     const parsedPages = form.pages.trim() ? Number(form.pages.trim()) : undefined;
     if (form.pages.trim() && (!Number.isFinite(parsedPages) || (parsedPages ?? 0) <= 0)) {
       setFormError('Number of pages must be a positive number.');
@@ -156,6 +175,22 @@ export const StoreProductManagerModal: React.FC<StoreProductManagerModalProps> =
     const existing = form.id ? products.find((p) => p.id === form.id) : undefined;
     const nextId = form.id || `prod_custom_${Date.now()}`;
     const nextSlug = form.slug.trim() || slugifyProductName(form.name);
+    const primaryCover = form.coverImage.trim() || STORE_COVER_PRESETS[0].image;
+
+    const combinedGallery = [
+      {
+        src: primaryCover,
+        alt: existing?.coverAlt || `${form.name.trim()} primary cover`,
+        label: 'Cover',
+      },
+      ...parsedExtraUrls
+        .filter((u) => u !== primaryCover)
+        .map((u, idx) => ({
+          src: u,
+          alt: `${form.name.trim()} preview image ${idx + 2}`,
+          label: `Preview ${idx + 2}`,
+        })),
+    ];
 
     const payload: StoreProduct = {
       id: nextId,
@@ -163,8 +198,9 @@ export const StoreProductManagerModal: React.FC<StoreProductManagerModalProps> =
       name: form.name.trim(),
       description: form.description.trim(),
       longDescription: existing?.longDescription || form.description.trim(),
-      coverImage: form.coverImage.trim() || STORE_COVER_PRESETS[0].image,
+      coverImage: primaryCover,
       coverAlt: existing?.coverAlt || `${form.name.trim()} cover illustration`,
+      galleryImages: combinedGallery,
       category: form.category,
       pages: parsedPages,
       format: form.format.trim() || undefined,
@@ -394,6 +430,19 @@ export const StoreProductManagerModal: React.FC<StoreProductManagerModalProps> =
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Extra Gallery Image URLs (Optional, one URL per line)
+                </label>
+                <textarea
+                  rows={2}
+                  value={form.galleryUrls}
+                  onChange={(e) => setForm({ ...form, galleryUrls: e.target.value })}
+                  placeholder="https://i.etsystatic.com/... (paste extra preview page URLs, one per line)"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-indigo-500"
+                />
               </div>
             </div>
 

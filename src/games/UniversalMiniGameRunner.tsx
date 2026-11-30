@@ -1074,15 +1074,8 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
 
       const speakSentence = () => {
         soundEngine.playPop();
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window && !soundEngine.getMuted()) {
-          try {
-            window.speechSynthesis.cancel();
-            const text = `${curStory.sentenceBefore} ${curStory.targetWord} ${curStory.sentenceAfter}`;
-            const utt = new SpeechSynthesisUtterance(text);
-            utt.rate = 0.9;
-            window.speechSynthesis.speak(utt);
-          } catch {}
-        }
+        const text = `${curStory.sentenceBefore} ${curStory.targetWord} ${curStory.sentenceAfter}`;
+        soundEngine.speak(text, { rate: 0.9 });
       };
 
       const grammarOptions = [
@@ -1231,15 +1224,15 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
           id: 3,
           icon: '⭐',
           theme: 'Starry Sky',
-          correctSequence: ['Bright', 'stars', 'twinkle', 'in', 'night', 'sky'],
-          jumbled: ['twinkle', 'sky', 'Bright', 'stars', 'night', 'in']
+          correctSequence: ['Bright', 'stars', 'twinkle', 'in', 'the', 'sky'],
+          jumbled: ['twinkle', 'sky', 'Bright', 'the', 'stars', 'in']
         },
         {
           id: 4,
           icon: '🐬',
           theme: 'Ocean Waves',
-          correctSequence: ['Playful', 'dolphins', 'leap', 'through', 'high', 'waves'],
-          jumbled: ['waves', 'Playful', 'leap', 'through', 'dolphins', 'high']
+          correctSequence: ['Playful', 'dolphins', 'leap', 'over', 'blue', 'waves'],
+          jumbled: ['waves', 'Playful', 'leap', 'over', 'dolphins', 'blue']
         },
         {
           id: 5,
@@ -1252,36 +1245,59 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
 
       const currentSentence = trainPackages[(currentLevel - 1) % trainPackages.length];
       const targetLength = currentSentence.correctSequence.length;
+      const isFull = sentenceWords.length >= targetLength;
+      const isCompleteMatch =
+        sentenceWords.length === targetLength &&
+        sentenceWords.every((w, i) => w === currentSentence.correctSequence[i]);
 
       const speakSentence = () => {
         soundEngine.playPop();
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window && !soundEngine.getMuted()) {
-          try {
-            window.speechSynthesis.cancel();
-            const utt = new SpeechSynthesisUtterance(currentSentence.correctSequence.join(' '));
-            utt.rate = 0.85;
-            window.speechSynthesis.speak(utt);
-          } catch {}
+        soundEngine.speak(currentSentence.correctSequence.join(' '), { rate: 0.85, pitch: 1.08 });
+      };
+
+      const checkCompletedTrain = (nextWords: string[]) => {
+        if (nextWords.length !== targetLength) return;
+        const isExact = nextWords.every((w, idx) => w === currentSentence.correctSequence[idx]);
+        if (isExact) {
+          soundEngine.playTrainWhistle();
+          handleCorrect();
+        } else {
+          handleIncorrect('Almost! Tap any red carriage, a used word, Undo, or Clear Wrong to rearrange.');
         }
       };
 
-      const handleAddWord = (word: string, tileId: number) => {
-        soundEngine.playPop();
+      const handleToggleWordTile = (word: string, tileId: number) => {
+        if (gameState !== 'PLAYING' || winTimeoutRef.current) return;
+
+        // If already placed on the train, tapping the tile unhitches it cleanly (never stuck!)
+        const existingSlotIdx = selectedWordTileIds.indexOf(tileId);
+        if (existingSlotIdx !== -1) {
+          handleRemoveWord(existingSlotIdx);
+          return;
+        }
+
+        if (sentenceWords.length >= targetLength) {
+          soundEngine.playOops();
+          setFeedbackMsg({
+            text: 'Train is full! Tap a red carriage or Clear Wrong to swap a word.',
+            positive: false
+          });
+          if (feedbackTimeoutRef.current) clearTimeout(feedbackTimeoutRef.current);
+          feedbackTimeoutRef.current = setTimeout(() => setFeedbackMsg(null), 1600);
+          return;
+        }
+
+        soundEngine.playSnap();
+        soundEngine.speak(word, { rate: 0.98, pitch: 1.12 });
         const nextWords = [...sentenceWords, word];
         const nextTileIds = [...selectedWordTileIds, tileId];
         setSentenceWords(nextWords);
         setSelectedWordTileIds(nextTileIds);
-
-        if (nextWords.length === targetLength) {
-          if (nextWords.join(' ') === currentSentence.correctSequence.join(' ')) {
-            handleCorrect();
-          } else {
-            handleIncorrect('Check the word sequence! Tap any carriage to unhitch it.');
-          }
-        }
+        checkCompletedTrain(nextWords);
       };
 
       const handleRemoveWord = (slotIdx: number) => {
+        if (gameState !== 'PLAYING' || winTimeoutRef.current) return;
         soundEngine.playPop();
         const nextWords = sentenceWords.filter((_, idx) => idx !== slotIdx);
         const nextTileIds = selectedWordTileIds.filter((_, idx) => idx !== slotIdx);
@@ -1289,19 +1305,79 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
         setSelectedWordTileIds(nextTileIds);
       };
 
+      const handleUndoLast = () => {
+        if (gameState !== 'PLAYING' || winTimeoutRef.current || sentenceWords.length === 0) return;
+        soundEngine.playPop();
+        setSentenceWords((prev) => prev.slice(0, -1));
+        setSelectedWordTileIds((prev) => prev.slice(0, -1));
+      };
+
+      const handleClearWrong = () => {
+        if (gameState !== 'PLAYING' || winTimeoutRef.current || sentenceWords.length === 0) return;
+        soundEngine.playPop();
+        const keptWords: string[] = [];
+        const keptTileIds: number[] = [];
+        sentenceWords.forEach((word, idx) => {
+          if (word === currentSentence.correctSequence[idx]) {
+            keptWords.push(word);
+            keptTileIds.push(selectedWordTileIds[idx]);
+          }
+        });
+        // If nothing was in the right spot, reset the whole train cleanly
+        if (keptWords.length === sentenceWords.length && !isCompleteMatch) {
+          setSentenceWords([]);
+          setSelectedWordTileIds([]);
+        } else {
+          setSentenceWords(keptWords);
+          setSelectedWordTileIds(keptTileIds);
+        }
+      };
+
+      const handleHintNextWord = () => {
+        if (gameState !== 'PLAYING' || winTimeoutRef.current) return;
+        // Keep only valid prefix matching correctSequence so far, then hitch the next word
+        let validPrefixCount = 0;
+        while (
+          validPrefixCount < sentenceWords.length &&
+          sentenceWords[validPrefixCount] === currentSentence.correctSequence[validPrefixCount]
+        ) {
+          validPrefixCount++;
+        }
+
+        const nextTargetWord = currentSentence.correctSequence[validPrefixCount];
+        if (!nextTargetWord) return;
+
+        const baseWords = sentenceWords.slice(0, validPrefixCount);
+        const baseTileIds = selectedWordTileIds.slice(0, validPrefixCount);
+        const matchingTileId = currentSentence.jumbled.findIndex(
+          (w, idx) => w === nextTargetWord && !baseTileIds.includes(idx)
+        );
+
+        if (matchingTileId === -1) return;
+
+        soundEngine.playSnap();
+        soundEngine.speak(nextTargetWord, { rate: 0.95, pitch: 1.15 });
+        const nextWords = [...baseWords, nextTargetWord];
+        const nextTileIds = [...baseTileIds, matchingTileId];
+        setSentenceWords(nextWords);
+        setSelectedWordTileIds(nextTileIds);
+        checkCompletedTrain(nextWords);
+      };
+
       return (
-        <div className="flex flex-col items-center justify-center p-3 sm:p-5 h-full text-center max-w-xl mx-auto">
+        <div className="flex flex-col items-center justify-center p-3 sm:p-5 h-full text-center max-w-2xl mx-auto overflow-y-auto">
           {/* Top Train Header */}
-          <div className="flex items-center justify-between w-full mb-2">
+          <div className="flex items-center justify-between w-full mb-2 gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <span className="text-2xl">🚂</span>
-              <span className="font-fun font-black text-sm text-indigo-900">
+              <span className="font-fun font-black text-sm sm:text-base text-indigo-900">
                 Sentence Express: {currentSentence.theme} {currentSentence.icon}
               </span>
             </div>
             <button
+              type="button"
               onClick={speakSentence}
-              className="px-2.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-900 rounded-full text-xs font-fun font-bold flex items-center gap-1 active:scale-95 transition"
+              className="px-3 py-1.5 bg-indigo-100 hover:bg-indigo-200 text-indigo-900 rounded-full text-xs font-fun font-bold flex items-center gap-1.5 active:scale-95 transition cursor-pointer"
               title="Hear sentence"
             >
               <Volume2 className="w-3.5 h-3.5" />
@@ -1309,37 +1385,49 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
             </button>
           </div>
 
-          <p className="text-xs text-slate-500 mb-3 font-semibold">
-            Tap the scrambled word blocks to hitch them to the train in order! Tap a carriage to remove it.
+          <p className="text-xs text-slate-600 mb-3 font-semibold">
+            {isFull && !isCompleteMatch
+              ? 'Some carriages are in the wrong order! Tap any red carriage or a placed word below to remove it.'
+              : 'Tap the scrambled station words to hitch them in order! Tap any carriage or placed word to unhitch.'}
           </p>
 
-          {/* Interactive Train Track & Carriages */}
-          <div className="w-full bg-slate-900/90 p-3 sm:p-4 rounded-3xl border-3 border-indigo-400 shadow-xl mb-4 overflow-x-auto">
-            {/* Railroad Track Visual */}
-            <div className="flex items-center gap-2 min-w-max pb-1">
+          {/* Interactive Wrapping Train Track & Carriages (all 6 carriages always visible!) */}
+          <div className="w-full bg-slate-900/95 p-3 sm:p-4 rounded-3xl border-3 border-indigo-400 shadow-xl mb-4">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               {/* Locomotive Engine */}
-              <div className="bg-rose-500 text-white px-3 py-2.5 rounded-2xl font-fun font-black text-xs flex items-center gap-1.5 shadow-md shrink-0 border-2 border-rose-300">
-                <span className="text-xl">🚂</span>
+              <div className="bg-rose-500 text-white px-3 py-2 rounded-2xl font-fun font-black text-xs flex items-center gap-1.5 shadow-md shrink-0 border-2 border-rose-300">
+                <span className="text-lg sm:text-xl">🚂</span>
                 <span>ENGINE</span>
               </div>
 
               {/* Connected Train Carriages */}
               {Array.from({ length: targetLength }).map((_, slotIdx) => {
                 const filledWord = sentenceWords[slotIdx];
+                const isSlotCorrect =
+                  filledWord !== undefined && filledWord === currentSentence.correctSequence[slotIdx];
+                const showMismatchState = isFull && !isCompleteMatch && filledWord !== undefined;
+
                 return (
                   <div key={slotIdx} className="flex items-center shrink-0">
-                    <span className="text-indigo-400 text-xs px-0.5">🔗</span>
+                    <span className="text-indigo-400 text-xs pr-1 select-none">🔗</span>
                     {filledWord ? (
                       <button
+                        type="button"
                         onClick={() => handleRemoveWord(slotIdx)}
-                        className="px-3 py-2 bg-gradient-to-b from-indigo-50 to-indigo-100 hover:from-rose-50 hover:to-rose-100 text-indigo-950 hover:text-rose-900 border-2 border-indigo-300 hover:border-rose-400 rounded-xl font-fun font-black text-xs sm:text-sm shadow-md transition active:scale-90 flex items-center gap-1.5 group"
+                        className={`px-3 py-2 rounded-xl font-fun font-black text-xs sm:text-sm shadow-md transition active:scale-90 flex items-center gap-1.5 group border-2 cursor-pointer ${
+                          showMismatchState && !isSlotCorrect
+                            ? 'bg-rose-100 hover:bg-rose-200 text-rose-950 border-rose-400 ring-2 ring-rose-400/50'
+                            : showMismatchState && isSlotCorrect
+                            ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border-emerald-400'
+                            : 'bg-gradient-to-b from-indigo-50 to-indigo-100 hover:from-rose-50 hover:to-rose-100 text-indigo-950 hover:text-rose-900 border-indigo-300 hover:border-rose-400'
+                        }`}
                         title="Tap to unhitch word"
                       >
                         <span>{filledWord}</span>
-                        <span className="text-[10px] text-slate-400 group-hover:text-rose-600 font-bold">✕</span>
+                        <span className="text-[10px] opacity-70 group-hover:text-rose-700 font-bold">✕</span>
                       </button>
                     ) : (
-                      <div className="w-16 sm:w-20 h-10 rounded-xl border-2 border-dashed border-indigo-400/60 bg-indigo-950/40 flex items-center justify-center text-[10px] font-fun font-bold text-indigo-300">
+                      <div className="w-16 sm:w-20 h-9 sm:h-10 rounded-xl border-2 border-dashed border-indigo-400/60 bg-indigo-950/50 flex items-center justify-center text-[11px] font-fun font-bold text-indigo-300">
                         #{slotIdx + 1}
                       </div>
                     )}
@@ -1351,8 +1439,8 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
 
           {/* Scrambled Word Tile Bank */}
           <div className="w-full mb-3">
-            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2 block font-fun">
-              📦 Scrambled Station Words
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2 block font-fun">
+              📦 Scrambled Station Words ({sentenceWords.length} / {targetLength} hitched)
             </span>
             <div className="flex flex-wrap gap-2 justify-center">
               {currentSentence.jumbled.map((word, tileId) => {
@@ -1360,35 +1448,69 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
                 return (
                   <button
                     key={tileId}
-                    disabled={isUsed}
-                    onClick={() => handleAddWord(word, tileId)}
-                    className={`px-4 py-2.5 rounded-2xl font-fun font-black text-sm border-2 transition shadow-sm active:scale-95 ${
+                    type="button"
+                    onClick={() => handleToggleWordTile(word, tileId)}
+                    className={`px-4 py-2.5 rounded-2xl font-fun font-black text-sm border-2 transition shadow-sm active:scale-95 cursor-pointer ${
                       isUsed
-                        ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed scale-95'
+                        ? 'bg-indigo-100 text-indigo-700 border-indigo-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300'
                         : 'bg-white hover:bg-indigo-50 text-indigo-950 border-indigo-300 hover:border-indigo-600 hover:shadow-md'
                     }`}
+                    title={isUsed ? 'Tap to remove from train' : 'Tap to add to train'}
                   >
                     {word}
+                    {isUsed && <span className="ml-1.5 text-[10px] opacity-70">✓</span>}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Control Bar: Reset all words */}
-          {sentenceWords.length > 0 && (
+          {/* Control Bar: Undo, Clear Wrong, Hint Next, Reset All */}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {sentenceWords.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleUndoLast}
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-fun font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                >
+                  <span>↩️ Undo</span>
+                </button>
+                {isFull && !isCompleteMatch && (
+                  <button
+                    type="button"
+                    onClick={handleClearWrong}
+                    className="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-fun font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer border border-rose-200"
+                  >
+                    <span>🧹 Clear Wrong</span>
+                  </button>
+                )}
+              </>
+            )}
+
             <button
-              onClick={() => {
-                soundEngine.playPop();
-                setSentenceWords([]);
-                setSelectedWordTileIds([]);
-              }}
-              className="text-xs text-slate-500 hover:text-rose-600 font-fun font-bold underline flex items-center gap-1"
+              type="button"
+              onClick={handleHintNextWord}
+              className="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-fun font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer border border-amber-300"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset All Carriages</span>
+              <span>💡 Hint Next</span>
             </button>
-          )}
+
+            {sentenceWords.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setSentenceWords([]);
+                  setSelectedWordTileIds([]);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-xs font-fun font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Train</span>
+              </button>
+            )}
+          </div>
         </div>
       );
     }
@@ -1408,17 +1530,18 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
 
       const speakTargetWord = () => {
         soundEngine.playLetterTone(target.word[0]);
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window && !soundEngine.getMuted()) {
-          try {
-            window.speechSynthesis.cancel();
-            const utt = new SpeechSynthesisUtterance(`${target.word}! ${target.hint}`);
-            utt.rate = 0.85;
-            window.speechSynthesis.speak(utt);
-          } catch {}
-        }
+        soundEngine.speak(`${target.word}! ${target.hint}`, { rate: 0.85 });
       };
 
-      const handleAddLetter = (letter: string, tileIdx: number) => {
+      const handleToggleLetter = (letter: string, tileIdx: number) => {
+        if (gameState !== 'PLAYING' || winTimeoutRef.current) return;
+        const existingSlot = spellingUsedIndices.indexOf(tileIdx);
+        if (existingSlot !== -1) {
+          handleRemoveLetter(existingSlot);
+          return;
+        }
+        if (unscrambledLetters.length >= target.word.length) return;
+
         soundEngine.playLetterTone(letter);
         const nextLetters = [...unscrambledLetters, letter];
         const nextIndices = [...spellingUsedIndices, tileIdx];
@@ -1507,11 +1630,11 @@ export const UniversalMiniGameRunner: React.FC<UniversalMiniGameRunnerProps> = (
                 return (
                   <button
                     key={tileIdx}
-                    disabled={isUsed}
-                    onClick={() => handleAddLetter(lettr, tileIdx)}
-                    className={`w-12 h-13 rounded-2xl font-fun font-black text-2xl shadow-md border-2 transition active:scale-90 flex items-center justify-center ${
+                    type="button"
+                    onClick={() => handleToggleLetter(lettr, tileIdx)}
+                    className={`w-12 h-13 rounded-2xl font-fun font-black text-2xl shadow-md border-2 transition active:scale-90 flex items-center justify-center cursor-pointer ${
                       isUsed
-                        ? 'bg-amber-100/50 text-amber-300 border-amber-200 cursor-not-allowed scale-95'
+                        ? 'bg-amber-100 text-amber-600 border-amber-300 hover:bg-rose-50 hover:text-rose-600'
                         : 'bg-amber-400 hover:bg-amber-300 text-amber-950 border-amber-500 hover:scale-105'
                     }`}
                   >

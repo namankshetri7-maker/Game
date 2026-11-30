@@ -1091,6 +1091,129 @@ test('Suite 21: Standalone pages unified UI, Geo/Intl SEO tags, sitemap.xml & AI
   }
 });
 
+// =========================================================================
+// SUITE 22: SOUND ENGINE, SENTENCE BUILDER UNSTICK & OFF-DOMAIN PACKAGES
+// =========================================================================
+test('Suite 22: SoundEngine compressor/animal/speak, Sentence Builder unstick & off-domain bundle separation', () => {
+  const soundEngineSrc = fs.readFileSync(path.resolve('src/services/soundEngine.ts'), 'utf8');
+  const runnerSrc = fs.readFileSync(path.resolve('src/games/UniversalMiniGameRunner.tsx'), 'utf8');
+  const animalMemSrc = fs.readFileSync(path.resolve('src/games/AnimalSoundMemory.tsx'), 'utf8');
+  const shapeSorterSrc = fs.readFileSync(path.resolve('src/games/ShapeSorterGame.tsx'), 'utf8');
+  const zipScriptSrc = fs.readFileSync(path.resolve('scripts/build-offline-zip.js'), 'utf8');
+  const gitignoreSrc = fs.readFileSync(path.resolve('.gitignore'), 'utf8');
+  const pwaModalSrc = fs.readFileSync(path.resolve('src/components/PWAInstallModal.tsx'), 'utf8');
+  const dlPageSrc = fs.readFileSync(path.resolve('src/components/website/DownloadInstructionsPage.tsx'), 'utf8');
+  const myGamesSrc = fs.readFileSync(path.resolve('src/components/website/MyPurchasedGamesPage.tsx'), 'utf8');
+
+  // 1. SoundEngine improvements
+  assert.ok(soundEngineSrc.includes('createDynamicsCompressor'), 'soundEngine must use DynamicsCompressorNode master bus');
+  assert.ok(soundEngineSrc.includes("state !== 'running'"), 'soundEngine must recover from suspended and iOS interrupted states');
+  assert.ok(soundEngineSrc.includes('playAnimalCall'), 'soundEngine must expose playAnimalCall for distinct synthesized animal sounds');
+  assert.ok(soundEngineSrc.includes('playTrainWhistle'), 'soundEngine must expose playTrainWhistle');
+  assert.ok(soundEngineSrc.includes('public speak('), 'soundEngine must expose centralized SSR-safe speak()');
+  assert.ok(soundEngineSrc.includes('subscribeMute'), 'soundEngine must expose subscribeMute');
+  assert.ok(animalMemSrc.includes('soundEngine.playAnimalCall'), 'AnimalSoundMemory must use soundEngine.playAnimalCall');
+  assert.ok(shapeSorterSrc.includes('soundEngine.playTrainWhistle'), 'ShapeSorterGame must play train whistle on departure');
+
+  // 2. Sentence Builder Express unstick & grammar fixes
+  assert.ok(
+    runnerSrc.includes("correctSequence: ['Bright', 'stars', 'twinkle', 'in', 'the', 'sky']"),
+    'Sentence Builder Level 3 must have proper 6-word grammar'
+  );
+  assert.ok(runnerSrc.includes('handleToggleWordTile'), 'Sentence Builder must allow toggling placed words back off the train');
+  assert.ok(runnerSrc.includes('handleClearWrong'), 'Sentence Builder must provide Clear Wrong action when full');
+  assert.ok(runnerSrc.includes('handleHintNextWord'), 'Sentence Builder must provide Hint Next action');
+  assert.ok(!runnerSrc.includes('disabled={isUsed}'), 'Sentence Builder station tiles must stay clickable to unhitch instead of dead-locking when full');
+
+  // 3. Offline bundle & APK separation off GitHub and Cloudflare domain
+  assert.ok(gitignoreSrc.includes('offline-releases/'), '.gitignore must exclude offline-releases/');
+  assert.ok(gitignoreSrc.includes('*.apk'), '.gitignore must exclude *.apk');
+  assert.ok(gitignoreSrc.includes('*.zip'), '.gitignore must exclude *.zip');
+  assert.ok(zipScriptSrc.includes("outDir = path.resolve('offline-releases')"), 'build-offline-zip must output into offline-releases/ outside public/ and dist/');
+  assert.ok(!zipScriptSrc.includes("outDir = path.resolve('public')"), 'build-offline-zip must never write archives into public/');
+  assert.ok(zipScriptSrc.includes('WonderWorldKids_Local_Bundle.html'), 'build-offline-zip must emit standalone local HTML bundle');
+  assert.ok(pwaModalSrc.includes('Android APK') && pwaModalSrc.includes('iOS'), 'PWAInstallModal must show Android APK & iOS local bundle delivery options');
+  assert.ok(dlPageSrc.includes('Android APK') && dlPageSrc.includes('iOS'), 'DownloadInstructionsPage must show Android APK & iOS local bundle delivery options');
+  assert.ok(myGamesSrc.includes('Android APK') && myGamesSrc.includes('Local Bundle'), 'MyPurchasedGamesPage must provide Android APK & local bundle options');
+});
+
+// =========================================================================
+// SUITE 23: ZERO ENV VARS, NO THIRD-PARTY STORAGE, STORE FILTERS & CLEAN UI
+// =========================================================================
+test('Suite 23: Zero VITE env prompts, no Interactive Kids corner, working e-commerce store filters', async () => {
+  const envExample = fs.readFileSync(path.resolve('.env.example'), 'utf8');
+  const offlineDelivery = fs.readFileSync(path.resolve('src/config/offlineDelivery.ts'), 'utf8');
+  const pkgJson = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8'));
+  const viteConfig = fs.readFileSync(path.resolve('vite.config.ts'), 'utf8');
+  const homePage = fs.readFileSync(path.resolve('src/components/website/HomePage.tsx'), 'utf8');
+  const storeSection = fs.readFileSync(path.resolve('src/components/website/StoreSection.tsx'), 'utf8');
+  const footer = fs.readFileSync(path.resolve('src/components/website/Footer.tsx'), 'utf8');
+
+  // 1. Zero VITE_ env var prompts and zero unused external packages/fonts caching
+  assert.ok(!envExample.includes('VITE_'), '.env.example must not ask for VITE_ variables');
+  assert.ok(!envExample.includes('GEMINI_API_KEY'), '.env.example must not ask for GEMINI_API_KEY');
+  assert.ok(!offlineDelivery.includes('import.meta.env.VITE_'), 'offlineDelivery.ts must not read import.meta.env.VITE_*');
+  assert.ok(!offlineDelivery.includes('app.gumroad.com/library'), 'offlineDelivery.ts must not depend on third-party library vault');
+  assert.ok(offlineDelivery.includes('downloadLocalOfflineBundle'), 'offlineDelivery.ts must provide self-contained browser local bundle downloader');
+  assert.ok(!pkgJson.dependencies?.['@google/genai'], 'package.json must not carry unused @google/genai');
+  assert.ok(!viteConfig.includes('fonts.googleapis.com'), 'vite.config.ts must not cache external Google Fonts CDN');
+
+  // 2. Interactive Kids Learning section & hero theme bar clutter removed cleanly from HomePage
+  assert.ok(!homePage.includes('Interactive Kids Learning Corner'), 'HomePage must remove Interactive Kids Learning Corner');
+  assert.ok(!homePage.includes('Tap, Count & Explore Right Here'), 'HomePage must remove homepage interactive playground');
+  assert.ok(!homePage.includes('Pick Room Colour'), 'HomePage must remove Pick Room Colour bar clutter');
+  assert.ok(homePage.includes('Real Game Preview · {activeHeroShot.label}'), 'Hero preview must sync active screenshot heading dynamically');
+  assert.ok(footer.includes("route: 'blog'"), 'Footer must link to Parenting Blog');
+
+  // 3. Working e-commerce store filter UI & runtime behavior
+  assert.ok(storeSection.includes('filterAndSortStoreProducts'), 'StoreSection must use filterAndSortStoreProducts');
+  assert.ok(storeSection.includes('store-age-filter') && storeSection.includes('store-format-filter') && storeSection.includes('store-sort-select'), 'StoreSection must render age, format, and sort filter controls');
+
+  const esbuild = await import('esbuild');
+  const storeMetaCode = fs.readFileSync(path.resolve('src/data/storeMeta.ts'), 'utf8');
+  const storeCatalogCode = fs.readFileSync(path.resolve('src/data/storeCatalog.ts'), 'utf8')
+    .replace(/from '\.\/storeMeta'/g, "from 'data:text/javascript;base64," + Buffer.from(esbuild.transformSync(storeMetaCode, { loader: 'ts', format: 'esm' }).code).toString('base64') + "'");
+  const catalogUrl = `data:text/javascript;base64,${Buffer.from(esbuild.transformSync(storeCatalogCode, { loader: 'ts', format: 'esm' }).code).toString('base64')}`;
+  const catalogMod = await import(catalogUrl);
+  const allProducts = catalogMod.getStoreProducts(false);
+  assert.equal(allProducts.length, 8, 'Should load all 8 active Etsy-synced store products');
+
+  // Filter by search query
+  const dinoSearch = catalogMod.filterAndSortStoreProducts(allProducts, { ...catalogMod.DEFAULT_STORE_FILTERS, searchQuery: 'dinosaur' });
+  assert.ok(dinoSearch.some(p => p.id === 'prod_dinosaur_colouring') && dinoSearch.length >= 1, 'Search query "dinosaur" must match Dinosaur products');
+
+  // Filter by age 6-8 excludes Ages 3-5-only workbooks/colouring books
+  const olderAge = catalogMod.filterAndSortStoreProducts(allProducts, { ...catalogMod.DEFAULT_STORE_FILTERS, ageGroup: '6-8' });
+  assert.equal(olderAge.some(p => p.id === 'prod_dinosaur_colouring'), false, 'Ages 6-8 filter must exclude 3-5 only colouring book');
+  assert.equal(olderAge.length, 4, 'Ages 6-8 filter must return the 4 matching Ages 3-8 products');
+
+  // Filter by format printable excludes Learning App
+  const printablesOnly = catalogMod.filterAndSortStoreProducts(allProducts, { ...catalogMod.DEFAULT_STORE_FILTERS, format: 'printable' });
+  assert.equal(printablesOnly.some(p => p.id === 'prod_learning_app'), false, 'Printable format filter must exclude Interactive Learning App');
+  assert.equal(printablesOnly.length, 7, 'Printable format filter must return all 7 printable books and planners');
+
+  // Sort A-Z
+  const sortedAZ = catalogMod.filterAndSortStoreProducts(allProducts, { ...catalogMod.DEFAULT_STORE_FILTERS, sortBy: 'name_asc' });
+  assert.equal(sortedAZ[0].slug, 'abc-alphabet-activity-book', 'Name A-Z sort must place ABC Alphabet Activity Book first');
+
+  // 4. Footer Parenting Blogs visibility, Etsy-synced products & multi-image card switcher
+  const appTsx = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  assert.ok(footer.includes('Parenting Blogs') && footer.includes("getRoutePath('blog_post', post.slug)"), 'Footer must include dedicated Parenting Blogs section linking directly to blog posts');
+  assert.ok(footer.includes('INITIAL_BLOG_POSTS'), 'Footer must source real blog articles from INITIAL_BLOG_POSTS');
+  assert.ok(appTsx.includes('<Footer onNavigate={(r, slug) => navigateTo(r as AppRoute, slug)} />'), 'App.tsx must wire Footer slug parameter into navigateTo');
+  assert.ok(storeSection.includes('categoryTiles') && storeSection.includes('OFFICIAL_LOGO_IMAGE'), 'StoreSection must render visual category thumbnail tiles');
+  assert.ok(storeSection.includes('Previous product photo') && storeSection.includes('Next product photo'), 'StoreSection cards must allow cycling multi-image galleries');
+  for (const newSlug of [
+    'complete-42-page-preschool-workbook',
+    'my-christmas-activity-book-printable',
+    'my-wonderful-2027-kids-calendar',
+  ]) {
+    assert.ok(storeMetaCode.includes(newSlug), `storeMeta.ts must include synced Etsy listing ${newSlug}`);
+  }
+});
+
+
+
 
 
 

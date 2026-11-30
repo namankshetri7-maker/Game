@@ -299,19 +299,7 @@ export const AbcLetterTraceGame: React.FC<AbcLetterTraceGameProps> = ({
   // Audio pronunciation
   const playLetterSound = useCallback(() => {
     soundEngine.playLetterTone(currentLetter.char);
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && !soundEngine.getMuted()) {
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(
-          `${currentLetter.char}! ${currentLetter.word}!`
-        );
-        utterance.rate = 0.9;
-        utterance.pitch = 1.15;
-        window.speechSynthesis.speak(utterance);
-      } catch {
-        // Fallback tone already played
-      }
-    }
+    soundEngine.speak(`${currentLetter.char}! ${currentLetter.word}!`, { rate: 0.9, pitch: 1.15 });
   }, [currentLetter]);
 
   // Handle pointer down (mouse or finger touch)

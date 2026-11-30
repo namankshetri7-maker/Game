@@ -1,5 +1,6 @@
 /**
  * Wonder World Kids Store - Pure Product Metadata & Configuration
+ * Synced with official WonderWorldKidsLearn Etsy shop listings & Gumroad interactive app.
  * Shared safely across SEO utilities and client catalog without binary imports.
  */
 
@@ -62,6 +63,11 @@ export const ORIGINAL_GAME_SCREENSHOTS: Array<{ src: string; alt: string; label:
     alt: 'Multiplication Blitz equation game inside Wonder World Kids Learning',
     label: 'Multiplication Blitz (Math)',
   },
+  {
+    src: '/assets/aistudio/1793523005352_538c3f3a.png',
+    alt: 'Wonder World Kids Learning official app icon featuring explorer character',
+    label: 'Official App Badge',
+  },
 ];
 
 export const STORE_CATEGORIES: readonly StoreCategory[] = [
@@ -81,7 +87,7 @@ export const STORE_MARKETPLACES: readonly StoreMarketplace[] = [
 
 export const DEFAULT_GUMROAD_APP_URL = 'https://namank3.gumroad.com/l/wvpisb';
 export const STORE_CANONICAL_BASE = 'https://wonderworldkidslearning.space';
-export const STORE_CATALOG_STORAGE_KEY = 'wwk_store_catalog_v2';
+export const STORE_CATALOG_STORAGE_KEY = 'wwk_store_catalog_v3';
 export const STORE_BAG_STORAGE_KEY = 'wwk_store_bag_v1';
 
 export function isSafeExternalHttpUrl(url: string): boolean {
@@ -128,12 +134,12 @@ export const INITIAL_STORE_PRODUCT_RECORDS: StoreProductRecord[] = [
     slug: 'wonder-world-kids-learning-app',
     name: 'Wonder World Kids Learning App',
     description:
-      'Complete 45-game offline learning adventure across Maths, English, Geography, Science and Animal Kingdom for ages 3–8.',
+      'Complete 40+ game offline learning adventure across Alphabet & English, Numbers & Maths, Colours & Shapes, Animal Kingdom, and Geography & Planets for ages 3–8.',
     longDescription:
-      'Unlock the entire Wonder World Kids interactive universe with one lifetime family pass. Children explore 5 vibrant learning islands packed with 40+ educational mini-games across Maths, English Phonics, Geography, Science and the Animal Kingdom — all playable 100% offline with zero ads and zero recurring subscriptions.',
+      'Make learning exciting with Wonder World Kids, an engaging collection of 40+ fun educational games designed for young children ages 3–8. Children explore Alphabet & English Learning, Numbers & Mathematics, Colours & Shapes, Animal Kingdom, Geography & Planets, and Logic & Brain Puzzles — all 100% offline after installation with a one-time family payment and zero recurring subscriptions.',
     coverImage: '/assets/aistudio/Screenshot_20261111-220142_2_ee4c78de.jpg',
     coverAlt:
-      'Wonder World Kids Learning App featuring Dino Addition, Word Builder Bee, Multiplication Blitz, and Food Chain Sorting games',
+      'Wonder World Kids Learning App featuring Word Builder Bee, Food Chain Sorting, Dino Addition, and Multiplication Blitz games',
     galleryImages: ORIGINAL_GAME_SCREENSHOTS,
     category: 'Learning Games',
     format: 'Offline Interactive App',
@@ -146,24 +152,151 @@ export const INITIAL_STORE_PRODUCT_RECORDS: StoreProductRecord[] = [
     isFeatured: true,
     ageRange: 'Ages 3–8',
     highlights: [
-      '40+ learning games',
-      'Ages 3–8',
-      'Maths, English, Geography, Science and Animal Kingdom',
-      'Multiple levels',
-      '100% offline gameplay',
-      'One-time payment, no recurring subscription',
+      '40+ educational games across 5 thematic worlds',
+      'Alphabet & English, Numbers & Maths, Colours & Shapes',
+      'Animal Kingdom, Geography & Space exploration',
+      '100% offline gameplay after installation',
+      'One-time payment with zero recurring subscription',
+      'Built for curious learners aged 3–8',
+    ],
+  },
+  {
+    id: 'prod_preschool_42_workbook',
+    slug: 'complete-42-page-preschool-workbook',
+    name: 'Complete 42-Page Preschool Workbook With Mia',
+    description:
+      'My First Big Learning Adventure – Little Genius Academy: 42 developmental pages covering 7 chapters with Mia the Explorer for ages 3–5.',
+    longDescription:
+      'Welcome to Little Genius Academy, where little learners play, explore, and learn with Mia, their friendly learning guide. Created for children aged 3–5 years, this complete 42-page printable PDF workbook features 30 single-sided illustrated activity pages covering 7 essential learning chapters: Maths, English, Shapes, Science, Logic, Everyday Habits, and Safety — formatted in US Letter (8.5 × 11 inches) at 300 DPI for crisp home or classroom printing.',
+    coverImage: '/assets/etsy/preschool_42_page_workbook_cover.jpg',
+    coverAlt:
+      'My First Big Learning Adventure Complete Educational Activity Workbook Ages 3-5 cover illustration',
+    galleryImages: [
+      {
+        src: '/assets/etsy/preschool_42_page_workbook_cover.jpg',
+        alt: 'My First Big Learning Adventure Complete Educational Activity Workbook Ages 3-5 cover',
+        label: 'Meadow Front Cover',
+      },
+      {
+        src: '/assets/etsy/maths_adventure_etsy_cover.jpg',
+        alt: 'Little Genius Academy 42 developmental pages workbook featuring Mia the Explorer and 7 learning chapters',
+        label: 'Mia & 7 Chapters Overview',
+      },
+    ],
+    category: 'Educational Activity Books',
+    pages: 42,
+    format: 'Digital PDF (US Letter 8.5 × 11 in)',
+    marketplace: 'Etsy',
+    externalUrl: 'https://www.etsy.com/listing/4626086719/complete-42-page-preschool-workbook-with',
+    buttonLabel: 'Buy on Etsy',
+    status: 'active',
+    ageRange: 'Ages 3–5',
+    highlights: [
+      '42 complete learning and developmental pages (30 single-sided activity pages)',
+      '7 core chapters: Maths, English, Shapes, Science, Logic, Everyday Habits & Safety',
+      'Friendly learning guide Mia for preschool & kindergarten readiness',
+      '300 DPI print-ready US Letter (8.5 × 11 in) Digital PDF',
+    ],
+  },
+  {
+    id: 'prod_maths_adventure_book',
+    slug: 'my-first-maths-adventure-printable',
+    name: 'My First Maths Adventure Printable Book',
+    description:
+      'Complete 30-page conceptual early maths workbook covering numbers 1–20, counting, shapes, patterns and logic puzzles for ages 3–5.',
+    longDescription:
+      'Complete 30-page conceptual early maths workbook for ages 3–5 from Wonder World Kids Learning! Features illustrated concept lessons for numbers 1–20 using 5-frames, 10-frames, animals, fruits, toys, and everyday objects, plus Count & Match, Number Detectives, Find the Missing Number, Count & Compare, Number Trails, Everyday Shapes, ABAB/AABB/ABC Patterns, Simple Logic Puzzles, a 3-Part Mixed Assessment, Parent Answer Key, and an Explorer Certificate.',
+    coverImage: '/assets/maths_adventure_cover.jpg',
+    coverAlt:
+      'My First Maths Adventure Printable Book cover featuring explorer kids, baby dinosaur, numbers 1 to 5, apples, and geometric shapes',
+    galleryImages: [
+      {
+        src: '/assets/maths_adventure_cover.jpg',
+        alt: 'My First Maths Adventure Printable Book front cover illustration',
+        label: 'Front Cover',
+      },
+      {
+        src: '/assets/etsy/maths_adventure_etsy_cover.jpg',
+        alt: 'Wonder World Kids Learning Little Genius Academy Etsy listing artwork showcasing 7 learning themes',
+        label: 'Etsy Storefront Showcase',
+      },
+    ],
+    category: 'Educational Activity Books',
+    pages: 30,
+    format: 'Digital PDF',
+    marketplace: 'Etsy',
+    externalUrl: 'https://www.etsy.com/listing/4623674119/my-first-maths-adventure-printable',
+    buttonLabel: 'Buy on Etsy',
+    status: 'active',
+    ageRange: 'Ages 3–5',
+    highlights: [
+      '30 pages with full-colour front & back cover',
+      'Concept lessons 1–20 via 5-frames, 10-frames & everyday objects',
+      'Count & Match, Number Detectives, Number Trails & Patterns',
+      '3-part assessment, Parent Answer Key & Explorer Certificate included',
+    ],
+  },
+  {
+    id: 'prod_abc_alphabet_book',
+    slug: 'abc-alphabet-activity-book',
+    name: 'ABC Alphabet Activity Book',
+    description:
+      'ABC World – My First Alphabet Adventure: 30 printable pages of playful A–Z letter activities, tracing and early phonics for ages 3–8.',
+    longDescription:
+      'Give your little learner a joyful introduction to letters with ABC World – My First Alphabet Adventure! This 30-page printable Digital PDF workbook makes learning letters A–Z engaging through colourful themes, early phonics exploration, creative colouring activities, fine motor tracing practice, and screen-free preschool and kindergarten preparation.',
+    coverImage: '/assets/etsy/abc_alphabet_etsy_cover.jpg',
+    coverAlt:
+      'Wonder World Kids Learning ABC World My First Alphabet Adventure cover with children hiking an alphabet trail',
+    galleryImages: [
+      {
+        src: '/assets/etsy/abc_alphabet_etsy_cover.jpg',
+        alt: 'ABC World My First Alphabet Adventure Etsy cover with trail map, bear, apple airplane and letter castle',
+        label: 'Official Etsy Cover',
+      },
+      {
+        src: '/assets/aistudio/Wonder_World_ABC_Adventure__2__de9ce0c1.png',
+        alt: 'Wonder World Kids Learning ABC World promotional poster with learning benefits',
+        label: 'Learning Highlights Cover',
+      },
+    ],
+    category: 'Educational Activity Books',
+    pages: 30,
+    format: 'Digital PDF',
+    marketplace: 'Etsy',
+    externalUrl: 'https://www.etsy.com/listing/4618473268/abc-alphabet-activity-book-for-kids',
+    buttonLabel: 'Buy on Etsy',
+    status: 'active',
+    ageRange: 'Ages 3–8',
+    highlights: [
+      '30 pages of A–Z alphabet-themed learning activities',
+      'Encourages letter recognition, vocabulary & fine motor skills',
+      'Screen-free printable practice for home & preschool',
+      'Instant Digital PDF download ready to print',
     ],
   },
   {
     id: 'prod_dinosaur_colouring',
     slug: 'dinosaur-world-colouring-book',
     name: 'Dinosaur World Colouring Book',
-    description: 'Printable dinosaur colouring book for children.',
+    description:
+      '30 printable prehistoric dinosaur colouring pages designed for young hands to build creativity and fine motor control (Ages 3–5).',
     longDescription:
-      'Step back into a joyful prehistoric valley with 30 printable colouring pages starring friendly T-Rex, Triceratops, Stegosaurus and gentle dinosaurs. Clean bold outlines make every page inviting for crayons, coloured pencils and markers at home or on family trips.',
+      'Take your little explorer on an exciting prehistoric adventure with our Dinosaur World Colouring Book! Featuring 30 unique, easy-to-colour dinosaur illustrations — from friendly T-Rex to Triceratops and Stegosaurus — this instant Digital PDF download encourages imagination, hand-eye coordination, and pencil control for toddlers and preschoolers ages 3–5.',
     coverImage: '/assets/aistudio/Dinosaur_World_Front_Cover__1__d7e7601e.png',
     coverAlt:
-      'Dinosaur World Colouring Book cover showing friendly dinosaurs, volcano, and tropical jungle for ages 3-5',
+      'Dinosaur World Colouring Book front cover showing friendly dinosaurs, volcano, and tropical jungle for ages 3-5',
+    galleryImages: [
+      {
+        src: '/assets/aistudio/Dinosaur_World_Front_Cover__1__d7e7601e.png',
+        alt: 'Dinosaur World Colouring Book high-resolution cover artwork',
+        label: 'Front Cover',
+      },
+      {
+        src: '/assets/etsy/dinosaur_world_etsy_cover.jpg',
+        alt: 'Dinosaur World Coloring Book official Etsy shop listing cover',
+        label: 'Etsy Shop Edition',
+      },
+    ],
     category: 'Colouring Books',
     pages: 30,
     format: 'Digital PDF',
@@ -173,79 +306,114 @@ export const INITIAL_STORE_PRODUCT_RECORDS: StoreProductRecord[] = [
     status: 'active',
     ageRange: 'Ages 3–5',
     highlights: [
-      '30 printable dinosaur illustration pages',
-      'Digital PDF for instant printing at home',
-      'Clean bold outlines designed for young hands',
+      '30 unique printable dinosaur colouring pages',
+      'Clean bold outlines ideal for crayons, pencils & markers',
+      'Supports creativity, fine motor skills & hand-eye coordination',
+      'Instant Digital PDF download for Ages 3–5',
     ],
   },
   {
-    id: 'prod_abc_alphabet_book',
-    slug: 'abc-alphabet-activity-book',
-    name: 'ABC Alphabet Activity Book',
-    description: 'Educational alphabet activity book for young learners.',
+    id: 'prod_christmas_activity_book',
+    slug: 'my-christmas-activity-book-printable',
+    name: 'My Christmas Activity Book Printable PDF',
+    description:
+      '20 festive holiday preschool activities combining Santa & Rudolph colouring pages, mazes, gift counting, tracing and matching for ages 3–5.',
     longDescription:
-      'Help early readers build letter recognition, phonics confidence and pencil control through playful ABC tracing, matching and vocabulary activities crafted for preschool and kindergarten learners.',
-    coverImage: '/assets/aistudio/Wonder_World_ABC_Adventure__2__de9ce0c1.png',
+      'Make Christmas magical with the Wonder World Kids Christmas Activity & Colouring Book! Specially crafted for preschoolers aged 3–5, these 20 printable activity pages combine charming holiday colouring scenes with simple mazes, counting Christmas gifts, matching festive objects, pencil-control tracing, and visual puzzles in both A4 and US Letter Digital PDF formats.',
+    coverImage: '/assets/etsy/christmas_activity_book_cover.jpg',
     coverAlt:
-      'Wonder World Kids Learning ABC World — My First Alphabet Adventure cover showing ABC letters, kids, bear, and early learning highlights',
-    category: 'Educational Activity Books',
-    format: 'Digital Printable',
+      'My Christmas Activity Book 20 Fun Christmas Activities for Little Learners Ages 3-5 cover with Santa, reindeer, snowman, elf and penguin',
+    galleryImages: [
+      {
+        src: '/assets/etsy/christmas_activity_book_cover.jpg',
+        alt: 'My Christmas Activity Book Printable PDF official front cover',
+        label: 'Front Cover',
+      },
+    ],
+    category: 'Seasonal Collections',
+    pages: 20,
+    format: 'Digital PDF (A4 & US Letter)',
     marketplace: 'Etsy',
-    externalUrl: 'https://www.etsy.com/listing/4618473268/abc-alphabet-activity-book-for-kids',
+    externalUrl: 'https://www.etsy.com/listing/4627370388/my-christmas-activity-book-printable-pdf',
     buttonLabel: 'Buy on Etsy',
     status: 'active',
-    ageRange: 'Ages 3–8',
+    ageRange: 'Ages 3–5',
     highlights: [
-      'Screen-free alphabet practice and early phonics fun',
-      'Designed to boost memory, confidence, and early skills',
-      'Printable pages for home learning or classroom corners',
+      '20 printable holiday colouring, maze, counting & matching pages',
+      'Develops pencil control, observation & early numeracy',
+      'Includes both A4 and US Letter Digital PDF files',
+      'Ideal screen-free holiday entertainment for ages 3–5',
     ],
   },
   {
     id: 'prod_christmas_colouring',
     slug: 'christmas-wonderland-colouring-book',
     name: 'Christmas Wonderland Colouring Book',
-    description: 'Christmas-themed printable colouring book for children.',
+    description:
+      '30 printable Christmas colouring pages featuring Santa Claus, Reindeer, Snowman, Gingerbread House, Elves and Penguins for ages 3–8.',
     longDescription:
-      'Celebrate the festive season with 30 printable Christmas Wonderland colouring pages featuring Santa, cheerful snowman, woodland reindeer, and decorated Christmas trees ready to print whenever creativity strikes.',
+      'Bring Christmas magic to life with 30 adorable printable Christmas Wonderland colouring pages! Includes a full-colour Pixar-inspired 3D Front Cover & Back Cover plus 30 unique crisp black-and-white line art pages (Santa, Baby Reindeer, Christmas Tree, Snowman, Sleigh, Teddy Bear, Gingerbread House, Elves, Penguins, Puppies & More) on clean white US Letter (8.5 × 11 in) pages at 300 DPI.',
     coverImage: '/assets/aistudio/christmas-wonderland-my-christmas-colouring-book_front_Cover_f4007897.png',
     coverAlt:
       'Christmas Wonderland My Christmas Colouring Book front cover featuring Santa, snowman, reindeer and Christmas tree for ages 3-8',
+    galleryImages: [
+      {
+        src: '/assets/aistudio/christmas-wonderland-my-christmas-colouring-book_front_Cover_f4007897.png',
+        alt: 'Christmas Wonderland My Christmas Colouring Book cover art',
+        label: 'Front Cover',
+      },
+      {
+        src: '/assets/etsy/christmas_colouring_etsy_cover.jpg',
+        alt: 'Christmas Wonderland Printable Colouring Book official Etsy listing cover',
+        label: 'Etsy Listing Cover',
+      },
+    ],
     category: 'Seasonal Collections',
     pages: 30,
-    format: 'Digital PDF',
+    format: 'Digital PDF (US Letter 8.5 × 11 in)',
     marketplace: 'Etsy',
     externalUrl: 'https://www.etsy.com/listing/4623136130/christmas-wonderland-printable-colouring',
     buttonLabel: 'Buy on Etsy',
     status: 'active',
     ageRange: 'Ages 3–8',
     highlights: [
-      '30 festive winter and holiday colouring scenes',
-      'Instant Digital PDF printable anytime',
-      'Cozy, child-friendly seasonal illustrations',
+      'Full-colour 3D Front Cover & Back Cover included',
+      '30 unique festive line-art pages with thick bold outlines',
+      'Portrait US Letter (8.5 × 11 in) at 300 DPI print quality',
+      'Pure white backgrounds for crayons, pencils & markers',
     ],
   },
   {
-    id: 'prod_maths_adventure_book',
-    slug: 'my-first-maths-adventure-printable',
-    name: 'My First Maths Adventure Printable Book',
-    description: 'Printable early maths activity book for young learners covering counting, addition and shapes.',
+    id: 'prod_2027_kids_calendar',
+    slug: 'my-wonderful-2027-kids-calendar',
+    name: 'My Wonderful 2027 Kids Calendar & Planner',
+    description:
+      '16-page printable & GoodNotes-friendly 2027 monthly kids calendar with Personalized Cover, Year at a Glance, Special Days & Birthdays tracker.',
     longDescription:
-      'Make early numeracy exciting with My First Maths Adventure Printable Book! Crafted for young learners aged 3–8, this printable activity workbook builds number recognition, counting confidence, simple addition, pattern spotting and early shape skills at home or in the classroom.',
-    coverImage: '/assets/maths_adventure_cover.jpg',
+      'Help kids build healthy routines, track birthdays, and look forward to every new month with My Wonderful 2027 Kids Calendar from the Little Organisers Collection! Includes 16 high-resolution pages: Personalized Cover Page featuring 6 animal buddies (Leo the Lion, Coco the Panda, Ellie the Elephant, Ruby the Fox, Bubbles the Bunny & Milo the Monkey), 12 Sunday-start Monthly Calendar Pages (Jan–Dec 2027) with goals & notes, a 2027 Year at a Glance overview, and an Important Dates & Birthdays tracker.',
+    coverImage: '/assets/etsy/2027_kids_calendar_cover.jpg',
     coverAlt:
-      'My First Maths Adventure Printable Book cover featuring children, baby dinosaur, colorful numbers 1 to 5, apples, and geometric shapes',
-    category: 'Educational Activity Books',
-    format: 'Digital Printable',
+      'My Wonderful 2027 Kids Calendar 16 Printable Pages preview showing Cover Page, 12 Monthly Calendars, Year at a Glance, and Important Dates & Birthdays',
+    galleryImages: [
+      {
+        src: '/assets/etsy/2027_kids_calendar_cover.jpg',
+        alt: 'My Wonderful 2027 Kids Calendar 4-page layout preview from Wonder World Kids Learning',
+        label: '16-Page Layout Preview',
+      },
+    ],
+    category: 'Digital Learning Resources',
+    pages: 16,
+    format: 'Digital PDF / GoodNotes Planner',
     marketplace: 'Etsy',
-    externalUrl: 'https://www.etsy.com/listing/4623674119/my-first-maths-adventure-printable',
+    externalUrl: 'https://www.etsy.com/listing/4628780065/my-wonderful-2027-kids-calendar-wonder',
     buttonLabel: 'Buy on Etsy',
     status: 'active',
     ageRange: 'Ages 3–8',
     highlights: [
-      'Early counting, numbers and playful addition activities',
-      'Visual puzzles with shapes, fruit counting and patterns',
-      'Instant Digital Printable for screen-free home or classroom practice',
+      '16 printable & tablet/GoodNotes-friendly pages for 2027',
+      'Personalized Cover featuring 6 pastel animal buddies',
+      '12 Monthly Sunday-start grids with Goals & Important Dates',
+      'Includes 2027 Year at a Glance & Birthdays Tracker',
     ],
   },
 ];
@@ -280,12 +448,16 @@ export function readStoredProductRecords(): StoreProductRecord[] {
         !override.coverImage.includes('store_')
           ? override.coverImage
           : def.coverImage;
+      const overrideGallery =
+        Array.isArray(override.galleryImages) && override.galleryImages.length > 0
+          ? override.galleryImages
+          : def.galleryImages;
       return {
         ...def,
         ...override,
         id: def.id,
         coverImage: overrideCover,
-        galleryImages: def.galleryImages,
+        galleryImages: overrideGallery,
         slug: typeof override.slug === 'string' && override.slug.trim() ? override.slug : def.slug,
         status: override.status === 'inactive' ? ('inactive' as const) : ('active' as const),
       };

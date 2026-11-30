@@ -237,15 +237,8 @@ export const ContinentJigsaw: React.FC<ContinentJigsawProps> = ({
     setScore(nextScore);
     setLatestFact(`🌟 ${continent.name} ${continent.icon}: ${continent.funFact}`);
 
-    // Try speech pronunciation of continent and fact
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && !soundEngine.getMuted()) {
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(`${continent.name}! ${continent.funFact}`);
-        utterance.rate = 0.9;
-        window.speechSynthesis.speak(utterance);
-      } catch {}
-    }
+    // Pronounce continent and fun fact
+    soundEngine.speak(`${continent.name}! ${continent.funFact}`, { rate: 0.9 });
 
     // Check if all placed
     if (updated.length === targetContinents.length) {
@@ -280,17 +273,9 @@ export const ContinentJigsaw: React.FC<ContinentJigsawProps> = ({
   // 1-Tap friendly or Tray-select placement
   const handleSlotClick = (continent: ContinentPiece) => {
     if (placedContinents.includes(continent.id)) {
-      // Re-read fun fact
       setLatestFact(`🌟 ${continent.name} ${continent.icon}: ${continent.funFact}`);
       soundEngine.playPop();
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && !soundEngine.getMuted()) {
-        try {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(`${continent.name}! ${continent.funFact}`);
-          utterance.rate = 0.9;
-          window.speechSynthesis.speak(utterance);
-        } catch {}
-      }
+      soundEngine.speak(`${continent.name}! ${continent.funFact}`, { rate: 0.9 });
       return;
     }
 
@@ -526,15 +511,8 @@ export const ContinentJigsaw: React.FC<ContinentJigsawProps> = ({
             <button
               onClick={() => {
                 soundEngine.playPop();
-                if (typeof window !== 'undefined' && 'speechSynthesis' in window && !soundEngine.getMuted()) {
-                  try {
-                    window.speechSynthesis.cancel();
-                    const cleanText = latestFact.replace(/[🌟🦅🦜🏰🦁🐼🦘🐧🐋⛵🐬🐻‍❄️🧊🔺🗼🕌🗽❄️🦎🧱:]/g, '');
-                    const utt = new SpeechSynthesisUtterance(cleanText);
-                    utt.rate = 0.9;
-                    window.speechSynthesis.speak(utt);
-                  } catch {}
-                }
+                const cleanText = latestFact.replace(/[🌟🦅🦜🏰🦁🐼🦘🐧🐋⛵🐬🐻‍❄️🧊🔺🗼🕌🗽❄️🦎🧱:]/g, '');
+                soundEngine.speak(cleanText, { rate: 0.9 });
               }}
               className="p-1.5 bg-cyan-100 hover:bg-cyan-200 rounded-xl text-cyan-800 shrink-0 active:scale-95 transition"
               title="Hear continent fact again"

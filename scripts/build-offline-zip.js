@@ -2,11 +2,70 @@ import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
 
+/**
+ * Generates a self-contained single-file HTML bundle from dist/ that opens locally
+ * without hitting GitHub or Cloudflare. Returns HTML string if inlineable, else null.
+ */
+function buildStandaloneLocalHtml(distDir) {
+  const indexPath = path.join(distDir, 'index.html');
+  if (!fs.existsSync(indexPath)) return null;
+
+  let html = fs.readFileSync(indexPath, 'utf8');
+
+  // Inline local CSS stylesheets referenced from dist/
+  html = html.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi, (match, href) => {
+    if (/^https?:\/\//i.test(href)) return match;
+    const relPath = href.replace(/^\//, '');
+    const assetPath = path.join(distDir, relPath);
+    if (!fs.existsSync(assetPath)) return match;
+    const css = fs.readFileSync(assetPath, 'utf8').replace(/<\/style>/gi, '<\\/style>');
+    return `<style data-inlined="${relPath}">${css}</style>`;
+  });
+
+  // Inline local JS entry/module scripts cleanly so single-file bundle works locally
+  html = html.replace(
+    /<script\b([^>]*)src=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,
+    (match, preAttrs, src, postAttrs) => {
+      if (/^https?:\/\//i.test(src)) return match;
+      const relPath = src.replace(/^\//, '');
+      // Skip service worker registration scripts inside single-file offline bundle
+      if (relPath.includes('registerSW') || relPath === 'sw.js') {
+        return '';
+      }
+      const assetPath = path.join(distDir, relPath);
+      if (!fs.existsSync(assetPath)) return match;
+      const js = fs.readFileSync(assetPath, 'utf8').replace(/<\/script>/gi, '<\\/script>');
+      const attrs = `${preAttrs} ${postAttrs}`
+        .replace(/\bcrossorigin\b(=["'][^"']*["'])?/gi, '')
+        .trim();
+      const isModule = /\btype=["']module["']/i.test(attrs);
+      return `<script${isModule ? ' type="module"' : ''} data-inlined="${relPath}">${js}</script>`;
+    }
+  );
+
+  // Strip VitePWA registerSW link/manifest references when opened directly from local storage
+  html = html.replace(/<link\b[^>]*rel=["']manifest["'][^>]*>\s*/gi, '');
+
+  return html;
+}
+
 async function buildOfflineZip() {
   const distDir = path.resolve('dist');
+  const publicDir = path.resolve('public');
   if (!fs.existsSync(distDir)) {
     console.error('dist directory does not exist! Run npm run build first.');
     process.exit(1);
+  }
+
+  // Ensure offline archives NEVER remain inside public/ (GitHub / Cloudflare web root) or dist/
+  for (const dir of [publicDir, distDir]) {
+    if (!fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir)) {
+      if (file.endsWith('.zip') || file.endsWith('.apk') || file.endsWith('.ipa')) {
+        fs.unlinkSync(path.join(dir, file));
+        console.log(`Removed off-domain artifact from web root: ${path.join(dir, file)}`);
+      }
+    }
   }
 
   const zip = new JSZip();
@@ -20,8 +79,7 @@ async function buildOfflineZip() {
         const subZip = zipFolder.folder(item);
         addFolderToZip(fullPath, subZip);
       } else {
-        // Skip existing zip files inside dist to prevent recursive bloat
-        if (item.endsWith('.zip')) continue;
+        if (item.endsWith('.zip') || item.endsWith('.apk') || item.endsWith('.ipa')) continue;
         const fileData = fs.readFileSync(fullPath);
         zipFolder.file(item, fileData);
       }
@@ -66,13 +124,11 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-  // Strip query strings and decode URL
   let reqPath = decodeURI(req.url.split('?')[0]);
   if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
 
   let filePath = path.join(ROOT, reqPath);
 
-  // Prevent path traversal outside ROOT
   if (!filePath.startsWith(ROOT)) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     return res.end('403 Forbidden');
@@ -80,7 +136,6 @@ const server = http.createServer((req, res) => {
 
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {
-      // SPA Fallback to index.html for client-side routing
       filePath = path.join(ROOT, 'index.html');
     }
 
@@ -114,7 +169,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log('  Press Ctrl+C to close the game when finished.');
   console.log('========================================================');
 
-  // Open default browser
   const openCmd = process.platform === 'win32'
     ? \`start "" "\${url}"\`
     : process.platform === 'darwin'
@@ -130,14 +184,13 @@ server.listen(PORT, '127.0.0.1', () => {
 `;
   zip.file('launcher.cjs', nodeLauncher);
 
-  // 2. Windows PowerShell Server (start-server.ps1) - Zero-install for 100% of Windows PCs
+  // 2. Windows PowerShell Server (start-server.ps1)
   const powershellServer = `# Wonder World Kids - Built-in Windows PowerShell Web Server
 # Uses .NET HttpListener. Requires no Node.js or Python installation!
 $ErrorActionPreference = 'SilentlyContinue'
 $Port = 8080
 $Root = $PSScriptRoot
 
-# Try to find an available port
 for ($i = 0; $i -lt 10; $i++) {
     $TestPort = $Port + $i
     try {
@@ -167,10 +220,8 @@ Write-Host "  Keep this window open while playing!" -ForegroundColor White
 Write-Host "  Close this window when finished." -ForegroundColor Gray
 Write-Host "========================================================" -ForegroundColor Cyan
 
-# Open default browser
 Start-Process $Url
 
-# Mime types hashtable
 $Mimes = @{
     ".html" = "text/html; charset=utf-8";
     ".js"   = "application/javascript; charset=utf-8";
@@ -236,7 +287,6 @@ echo   Wonder World Kids - Super Quest (Offline Mode)
 echo ========================================================
 echo   Checking local runtime components...
 
-:: 1. Check if Node.js is installed
 where node >nul 2>&1
 if %ERRORLEVEL% equ 0 (
     echo   Found Node.js runtime. Launching server...
@@ -244,7 +294,6 @@ if %ERRORLEVEL% equ 0 (
     goto :end
 )
 
-:: 2. Fall back to Windows built-in PowerShell server (zero extra installs needed)
 where powershell.exe >nul 2>&1
 if %ERRORLEVEL% equ 0 (
     echo   Using Windows native PowerShell launcher...
@@ -265,14 +314,13 @@ pause
 `;
   zip.file('Play on Windows.bat', windowsBat);
 
-  // 4. Python Server Fallback (launcher.py) for Mac/Linux users
+  // 4. Python Server Fallback (launcher.py)
   const pythonLauncher = `#!/usr/bin/env python3
 """
 Wonder World Kids - Local Python Server Launcher
 Compatible with Python 3.x
 """
 import os
-import sys
 import webbrowser
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
@@ -293,7 +341,6 @@ class KidsHandler(SimpleHTTPRequestHandler):
         return super().guess_type(path)
 
     def do_GET(self):
-        # Fallback to index.html for SPA routes
         path = self.translate_path(self.path)
         if not os.path.exists(path) or os.path.isdir(path):
             self.path = '/index.html'
@@ -333,21 +380,18 @@ echo "  Wonder World Kids - Super Quest (Offline Mode)"
 echo "========================================================"
 echo "  Checking Mac runtime components..."
 
-# 1. Try Node.js if available
 if command -v node >/dev/null 2>&1; then
     echo "  Starting via Node.js runtime..."
     node launcher.cjs
     exit 0
 fi
 
-# 2. Try Python 3 (standard on macOS)
 if command -v python3 >/dev/null 2>&1; then
     echo "  Starting via macOS Python 3..."
     python3 launcher.py
     exit 0
 fi
 
-# 3. Try legacy Python 2
 if command -v python >/dev/null 2>&1; then
     echo "  Starting via macOS Python..."
     python launcher.py
@@ -365,91 +409,84 @@ read -p "Press Enter to exit..."
 `;
   zip.file('Play on Mac.command', macCommand);
 
+  // Build self-contained local bundle HTML into offline-releases/ AND include inside ZIP
+  const outDir = path.resolve('offline-releases');
+  if (!fs.existsSync(outDir)) {
+    fs.mkdirSync(outDir, { recursive: true });
+  }
+
+  const standaloneHtml = buildStandaloneLocalHtml(distDir);
+  if (standaloneHtml) {
+    const standalonePath = path.join(outDir, 'WonderWorldKids_Local_Bundle.html');
+    fs.writeFileSync(standalonePath, standaloneHtml, 'utf8');
+    zip.file('WonderWorldKids_Local_Bundle.html', standaloneHtml);
+    console.log(`Generated standalone local bundle: ${standalonePath}`);
+  }
+
   // 6. Comprehensive Installation & User Guide
   const installGuide = `================================================================================
-  WONDER WORLD KIDS: SUPER QUEST — 100% OFFLINE FAMILY EDITION
+  WONDER WORLD KIDS: SUPER QUEST — 100% OFFLINE LOCAL & MOBILE EDITION
 ================================================================================
 Commercial Model: One-Time Purchase ($9 USD)
 Privacy: Zero Ads • Zero Tracking • Zero Cloud Accounts Required
 Offline: 100% Offline Procedural Sound • Local Device Storage
 Age Group: 3–10 Years (Adaptive Curriculum Across 5 Worlds)
+Hosting Separation: This offline package runs completely locally and is never
+hosted inside GitHub source repositories or Cloudflare web assets.
 
 ================================================================================
 1. WINDOWS PC SETUP (Windows 10, 11, 8, 7)
 ================================================================================
 Step 1: Extract this ZIP file completely into a folder on your computer
-        (e.g., C:\\Games\\WonderWorldKids). Do not run directly from inside the ZIP!
+        (e.g., C:\\Games\\WonderWorldKids).
 Step 2: Double-click "Play on Windows.bat".
-Step 3: A friendly command window will start the local game server and
-        automatically open your default web browser (Edge, Chrome, or Firefox).
-Step 4: Keep the command window open while your child plays. When they are
-        finished, simply close the window to shut down the game.
-
-Notice on ES Modules: Modern educational web games use JavaScript ES Modules.
-Running via "Play on Windows.bat" ensures the game loads with proper security
-headers without browser file:// protocol restrictions.
+Step 3: Your default browser will open automatically at http://localhost:8080.
 
 ================================================================================
-2. MAC SETUP (macOS Sonoma, Ventura, Monterey, Big Sur)
+2. MAC SETUP (macOS)
 ================================================================================
 Step 1: Extract this ZIP file into your Applications or Documents folder.
-Step 2: Double-click "Play on Mac.command".
-        (Tip: The first time you run it, macOS Gatekeeper may ask for permission.
-        Right-click "Play on Mac.command" and select "Open", then click "Open").
-Step 3: Safari or your default browser will launch at http://localhost:8080.
-Step 4: Keep the Terminal window open while playing, and close it when done.
+Step 2: Double-click "Play on Mac.command" (first run: Right-click -> Open).
+Step 3: Safari or Chrome opens locally at http://localhost:8080.
 
 ================================================================================
-3. IPAD & IPHONE SETUP (Progressive Web App - PWA)
+3. ANDROID TABLET & PHONE SETUP (APK + Local Bundle + PWA)
 ================================================================================
-Wonder World Kids runs as an installable Progressive Web App (PWA) on iOS:
-Step 1: Open the Wonder World Kids web address in Safari on your iPad or iPhone.
-Step 2: Tap the "Share" button in Safari (the square with an arrow pointing up).
-Step 3: Scroll down the share menu and tap "Add to Home Screen".
-Step 4: Tap "Add" in the top-right corner.
-Step 5: Tap the Wonder World Kids icon on your home screen!
-        It opens in full-screen standalone mode with all 45 games precached
-        for offline play. You can disconnect Wi-Fi or turn on Airplane Mode
-        and play anytime!
+Option A — Standalone Android APK (From your private Gumroad Library):
+1. Download the signed WonderWorldKids.apk file on your Android device.
+2. Tap the downloaded APK in Android Files / Downloads and confirm
+   "Install unknown apps" for your browser or Files app if prompted.
+3. Launch Wonder World Kids directly from your Android app drawer (no Wi-Fi).
 
-Notice: A Progressive Web App (PWA) runs locally in standalone display mode
-using cached assets. It is not an App Store native binary.
+Option B — Local Offline Bundle (No APK install required):
+Save "WonderWorldKids_Local_Bundle.html" to your Android Downloads folder and
+open it in Chrome or Firefox for local playback.
 
-================================================================================
-4. ANDROID TABLET & PHONE SETUP (Progressive Web App - PWA)
-================================================================================
-Step 1: Open the Wonder World Kids web address in Chrome or Edge on your device.
-Step 2: Tap the in-app "Install App" button in the header, OR tap the browser's
-        three-dot menu (⋮) in the top-right corner.
-Step 3: Select "Install app" or "Add to Home screen".
-Step 4: Confirm installation. The Wonder World Kids icon will appear on your
-        home screen and app drawer.
-Step 5: Launch the app from your home screen. All assets and sound synthesizers
-        are cached locally for offline play!
+Option C — Android Chrome PWA:
+Open wonderworldkidslearning.space in Chrome -> menu (⋮) -> "Install app".
 
 ================================================================================
-5. FAMILY PRIVACY & COPPA GUARANTEE
+4. IPAD & IPHONE SETUP (iOS / iPadOS)
 ================================================================================
-- Zero Analytics: No Google Analytics, Facebook Pixel, or tracking SDKs.
-- Zero Advertising: No banner ads, interstitial videos, or sponsored content.
-- Zero Cloud Logins: No email addresses, phone numbers, or passwords collected.
-- Local Storage: Player profiles, stars, and sticker albums remain strictly on
-  this device.
-- Backup & Transfer: Parents can export a family backup JSON file in the Parent
-  Dashboard to transfer progress to another family tablet or computer.
+Apple iOS devices cannot install Android (.apk) files. Use either local method:
+
+Option A — Apple Safari Standalone Home Screen App (Recommended):
+1. Open wonderworldkidslearning.space in Safari on iPhone or iPad.
+2. Tap Share -> "Add to Home Screen" -> "Add".
+3. Launch from your Home Screen icon. All 45 games and procedural Web Audio
+   work offline in full-screen standalone mode without internet.
+
+Option B — Local HTML Bundle in Apple Files App:
+Save "WonderWorldKids_Local_Bundle.html" to iCloud Drive / On My iPad and open
+it in a local HTML viewer or Safari for offline reference and local play.
 
 Thank you for supporting independent, ad-free educational software for kids!
 `;
   zip.file('INSTALLATION & PLAY GUIDE.txt', installGuide);
   zip.file('README.txt', installGuide);
 
-  const outDir = path.resolve('public');
-  if (!fs.existsSync(outDir)) {
-    fs.mkdirSync(outDir, { recursive: true });
-  }
-
   const zipPath = path.join(outDir, 'WonderWorldKids_Offline_Package.zip');
-  console.log('Generating WonderWorldKids_Offline_Package.zip...');
+  console.log('Generating separated off-domain WonderWorldKids_Offline_Package.zip...');
   const content = await zip.generateAsync({
     type: 'nodebuffer',
     compression: 'DEFLATE',
@@ -457,11 +494,7 @@ Thank you for supporting independent, ad-free educational software for kids!
   });
 
   fs.writeFileSync(zipPath, content);
-  console.log(`Success! Package created at ${zipPath} (${(content.length / 1024 / 1024).toFixed(2)} MB)`);
-
-  // Also copy to dist if dist exists so preview serves latest zip
-  const distZipPath = path.join(distDir, 'WonderWorldKids_Offline_Package.zip');
-  fs.writeFileSync(distZipPath, content);
+  console.log(`Success! Off-domain package created at ${zipPath} (${(content.length / 1024 / 1024).toFixed(2)} MB)`);
 }
 
 buildOfflineZip().catch(err => {

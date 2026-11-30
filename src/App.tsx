@@ -239,8 +239,12 @@ export default function App() {
     closeIOSInstructions,
   } = usePWA();
 
-  // Sound state
+  // Sound state synced with soundEngine persisted mute
   const [isMuted, setIsMuted] = useState<boolean>(() => soundEngine.getMuted());
+
+  useEffect(() => {
+    return soundEngine.subscribeMute(setIsMuted);
+  }, []);
 
   /**
    * Multi-page URL Navigation helper synced with History API
@@ -262,7 +266,9 @@ export default function App() {
     if (!['world_map', 'world_detail_game', 'game'].includes(targetRoute)) {
       const targetPath = getRoutePath(targetRoute, resolvedParam);
       if (window.location.pathname !== targetPath) {
-        window.history.pushState({ route: targetRoute, param: resolvedParam }, '', targetPath);
+        try {
+          window.history.pushState({ route: targetRoute, param: resolvedParam }, '', targetPath);
+        } catch {}
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -303,7 +309,9 @@ export default function App() {
           setInitialLicenseError(null);
           setRoute('world_map');
           if (typeof window !== 'undefined') {
-            window.history.replaceState({ route: 'world_map' }, '', '/?mode=game');
+            try {
+              window.history.replaceState({ route: 'world_map' }, '', '/?mode=game');
+            } catch {}
           }
           soundEngine.playVictory();
         } else {
@@ -918,7 +926,7 @@ export default function App() {
             )}
           </main>
 
-          <Footer onNavigate={(r) => navigateTo(r as AppRoute)} />
+          <Footer onNavigate={(r, slug) => navigateTo(r as AppRoute, slug)} />
         </div>
       )}
 
@@ -1004,7 +1012,9 @@ export default function App() {
               searchParams.get('page')?.toLowerCase() === 'activate' ||
               searchParams.get('unlock') === 'true'
             ) {
-              window.history.replaceState({ route }, '', getRoutePath(route, selectedWorldId));
+              try {
+                window.history.replaceState({ route }, '', getRoutePath(route, selectedWorldId));
+              } catch {}
             }
           }
         }}
@@ -1014,7 +1024,9 @@ export default function App() {
           setIsDemoMode(false);
           setRoute('world_map');
           if (typeof window !== 'undefined') {
-            window.history.replaceState({ route: 'world_map' }, '', '/?mode=game');
+            try {
+              window.history.replaceState({ route: 'world_map' }, '', '/?mode=game');
+            } catch {}
           }
         }}
       />
