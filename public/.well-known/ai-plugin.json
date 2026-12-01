@@ -1,0 +1,18 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Wonder World Kids Learning Assistant",
+  "name_for_model": "wonder_world_kids_learning",
+  "description_for_human": "Explore 45 ad-free offline kids learning games across 5 magical worlds and printable early learning workbooks for ages 3–8.",
+  "description_for_model": "Plugin for searching and retrieving information about Wonder World Kids Learning, an ad-free 100% offline educational game suite and printable workbook marketplace for children aged 3–8 featuring 45 mini-games across 5 learning worlds (Math, Phonics, Geography, Science, Logic). Supports Gumroad lifetime license activation.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://wonderworldkidslearning.space/openapi.yaml",
+    "is_user_authenticated": false
+  },
+  "logo_url": "https://wonderworldkidslearning.space/pwa-512x512.png",
+  "contact_email": "wonderworldkidslearning@gmail.com",
+  "legal_info_url": "https://wonderworldkidslearning.space/privacy"
+}
