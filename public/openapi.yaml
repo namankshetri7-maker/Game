@@ -1,0 +1,29 @@
+openapi: 3.0.1
+info:
+  title: Wonder World Kids Learning API
+  description: API for searching and exploring 45 kids learning games, 5 educational worlds, and printable workbooks.
+  version: "1.0.0"
+servers:
+  - url: https://wonderworldkidslearning.space
+paths:
+  /worlds:
+    get:
+      summary: List all 5 educational learning worlds
+      operationDescription: Returns the 5 magical learning worlds (Math Magic Valley, Phonics Jungle, World Geography, Science Lab, Logic Island) and their 45 mini-games.
+      responses:
+        "200":
+          description: Successful response
+  /store:
+    get:
+      summary: Browse printable workbooks and app licenses
+      operationDescription: Returns available kids activity books, colouring books, and lifetime family licenses ($9 USD).
+      responses:
+        "200":
+          description: Successful response
+  /faq:
+    get:
+      summary: Frequently asked questions for parents
+      operationDescription: Returns FAQs about offline PWA installation, ad-free safety, and age recommendations (3–8).
+      responses:
+        "200":
+          description: Successful response
