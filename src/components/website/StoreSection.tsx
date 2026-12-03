@@ -144,14 +144,16 @@ const ProductCoverImage: React.FC<{
 
   return (
     <div
-      className={`relative w-full aspect-[4/3] overflow-hidden ${stageBg} p-4 flex items-center justify-center border-b border-sky-100`}
+      className={`relative w-full aspect-[4/3] overflow-hidden ${stageBg} p-4 sm:p-5 flex items-center justify-center border-b border-slate-100`}
     >
       <img
         src={currentItem.src}
         alt={currentItem.alt}
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setHasError(true)}
-        className="w-full h-full object-contain rounded-2xl drop-shadow-sm transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+        className="w-full h-full object-contain rounded-xl drop-shadow-xs transition-transform duration-300 ease-out group-hover:scale-[1.04]"
       />
 
       {canCycle && (
@@ -160,7 +162,7 @@ const ProductCoverImage: React.FC<{
             type="button"
             onClick={(e) => stepImage(e, -1)}
             aria-label="Previous product photo"
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/95 border border-sky-200 shadow-sm text-[#0F294A] hover:text-sky-700 hover:scale-105 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-150 cursor-pointer z-10"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-sm text-[#0F294A] hover:text-sky-700 hover:border-sky-300 hover:scale-105 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-150 cursor-pointer z-10"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -169,7 +171,7 @@ const ProductCoverImage: React.FC<{
             type="button"
             onClick={(e) => stepImage(e, 1)}
             aria-label="Next product photo"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/95 border border-sky-200 shadow-sm text-[#0F294A] hover:text-sky-700 hover:scale-105 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-150 cursor-pointer z-10"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-slate-200 shadow-sm text-[#0F294A] hover:text-sky-700 hover:border-sky-300 hover:scale-105 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-150 cursor-pointer z-10"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -364,11 +366,11 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
     <section
       id="store"
       aria-labelledby="store-section-heading"
-      className={`relative z-10 ${activeRoomTheme.sectionBgClass} text-[#0F294A] py-12 sm:py-16 px-4 sm:px-8 border-y border-sky-200/80 font-body transition-colors duration-300`}
+      className={`cv-section relative z-10 ${activeRoomTheme.sectionBgClass} text-[#0F294A] py-12 sm:py-16 px-4 sm:px-8 border-y border-slate-200 font-body transition-colors duration-300`}
     >
       <div className="max-w-7xl mx-auto">
-        {/* Joyful Storybook Header + Bag & Catalog Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-7 border-b border-sky-200/70">
+        {/* Clean Professional Retail Header + Bag & Catalog Controls */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-7 border-b border-slate-200/80">
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wider uppercase text-sky-700 font-fun mb-2">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
@@ -437,12 +439,12 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
           </div>
         </div>
 
-        {/* Playful Etsy-Style Pastel Visual Category Tiles */}
+        {/* Snap-Scroll Category Showcase Strip */}
         <div className="pt-7 pb-5">
           <div
             role="tablist"
             aria-label="Product Categories"
-            className="flex items-start sm:justify-center gap-3.5 sm:gap-6 overflow-x-auto pb-2 no-scrollbar"
+            className="flex items-start sm:justify-center gap-3.5 sm:gap-6 overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory"
           >
             {categoryTiles.map((tile) => {
               const isSelected = selectedCategory === tile.key;
@@ -456,18 +458,20 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                     soundEngine.playPop();
                     setSelectedCategory(tile.key);
                   }}
-                  className="group flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24 cursor-pointer focus:outline-none"
+                  className="snap-start group flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24 cursor-pointer focus:outline-none"
                 >
                   <div
-                    className={`w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-2xl overflow-hidden ${tile.tileBg} p-1.5 border-2 transition-all duration-200 ${
+                    className={`w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-2xl overflow-hidden ${tile.tileBg} p-1.5 border transition-all duration-200 ${
                       isSelected
-                        ? 'border-amber-400 ring-3 ring-amber-200/80 shadow-md -translate-y-1 bg-white'
-                        : 'border-white shadow-xs group-hover:border-sky-300 group-hover:-translate-y-0.5'
+                        ? 'border-sky-600 ring-2 ring-sky-200 shadow-md -translate-y-1 bg-white'
+                        : 'border-slate-200 shadow-2xs group-hover:border-sky-300 group-hover:-translate-y-0.5'
                     }`}
                   >
                     <img
                       src={tile.thumb}
                       alt={tile.label}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain rounded-xl transition-transform duration-200 group-hover:scale-105"
                     />
@@ -486,7 +490,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                   </div>
                   <span
                     className={`h-1 w-8 rounded-full transition-all duration-200 ${
-                      isSelected ? 'bg-amber-400 opacity-100' : 'bg-transparent opacity-0 group-hover:bg-sky-300 group-hover:opacity-100'
+                      isSelected ? 'bg-[#0F294A] opacity-100' : 'bg-transparent opacity-0 group-hover:bg-sky-300 group-hover:opacity-100'
                     }`}
                     aria-hidden="true"
                   />
@@ -497,7 +501,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
         </div>
 
         {/* Clean Storefront Search, Age, Format & Sort Toolbar */}
-        <div className="bg-white rounded-2xl border-2 border-sky-200/80 p-3.5 sm:p-4 shadow-xs mb-8 space-y-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs mb-8 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
             {/* Search Input */}
             <div className="lg:col-span-5 relative">
@@ -668,15 +672,15 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
           </div>
         </div>
 
-        {/* Featured Editorial Storybook Spotlight Card */}
+        {/* Featured Retail Flagship Showcase */}
         {showFeaturedBanner && featuredApp && (
-          <article className="mb-10 bg-white rounded-3xl border-2 border-sky-200/90 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch group">
+          <article className="mb-10 bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch group">
             <div
               className={`lg:col-span-6 ${
                 roomColourId === 'cream'
-                  ? 'bg-gradient-to-br from-[#EAF5FF] via-[#F5FAFF] to-[#FFF7E0]'
+                  ? 'bg-gradient-to-br from-[#F0F7FF] via-[#F8FCFF] to-[#FFF9EC]'
                   : activeRoomTheme.stageBgClass
-              } p-5 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-sky-100 transition-colors duration-300`}
+              } p-5 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-200/80 transition-colors duration-300`}
             >
               <a
                 href={getRoutePath('store_product', featuredApp.slug)}
@@ -687,21 +691,25 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                   featuredApp.galleryImages.slice(0, 4).map((shot) => (
                     <div
                       key={shot.src}
-                      className="aspect-[9/16] rounded-2xl overflow-hidden bg-white border-2 border-white shadow-sm ring-1 ring-sky-200/70 transition-transform duration-200 group-hover:scale-[1.02]"
+                      className="aspect-[9/16] rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm transition-transform duration-200 group-hover:scale-[1.02]"
                     >
                       <img
                         src={shot.src}
                         alt={shot.alt}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover object-top"
                       />
                     </div>
                   ))
                 ) : (
-                  <div className="col-span-4 aspect-[4/3] rounded-2xl overflow-hidden bg-white border border-sky-200">
+                  <div className="col-span-4 aspect-[4/3] rounded-2xl overflow-hidden bg-white border border-slate-200">
                     <img
                       src={featuredApp.coverImage}
                       alt={featuredApp.coverAlt}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
                     />
@@ -884,9 +892,9 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
               return (
                 <article
                   key={product.id}
-                  className="bg-white rounded-2xl border-2 border-sky-100 hover:border-amber-300 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col group"
+                  className="bg-white rounded-2xl border border-slate-200/90 hover:border-sky-300 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col group"
                 >
-                  {/* Pastel Stage + Multi-Image Switcher + Floating Favorite Button */}
+                  {/* Studio Product Stage + Corner Format Label + Saved Bag Action */}
                   <div className="relative">
                     <a
                       href={getRoutePath('store_product', product.slug)}
@@ -903,6 +911,10 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                       />
                     </a>
 
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/95 border border-slate-200 text-[10px] font-bold uppercase tracking-wider font-fun text-[#0F294A] shadow-2xs pointer-events-none">
+                      {product.format || 'Digital PDF'}
+                    </span>
+
                     <button
                       type="button"
                       onClick={() => {
@@ -914,7 +926,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                       className={`absolute top-3 right-3 w-9 h-9 rounded-xl border shadow-sm flex items-center justify-center transition-all duration-200 cursor-pointer z-10 ${
                         isSaved
                           ? 'bg-rose-50 border-rose-300 text-rose-600 opacity-100 scale-100'
-                          : 'bg-white/95 border-sky-200 text-slate-700 hover:text-rose-600 hover:border-rose-300 sm:opacity-0 sm:group-hover:opacity-100'
+                          : 'bg-white/95 border-slate-200 text-slate-700 hover:text-rose-600 hover:border-rose-300 sm:opacity-0 sm:group-hover:opacity-100'
                       }`}
                     >
                       <Heart className={`w-4 h-4 ${isSaved ? 'fill-rose-500 text-rose-500' : ''}`} />
@@ -955,20 +967,27 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                       </p>
                     </div>
 
-                    <div className="pt-3.5 border-t border-sky-100 mt-auto space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        {product.price ? (
-                          <span className="text-lg font-black font-fun text-[#0F294A] tabular-nums">
-                            ${product.price}{' '}
-                            <span className="text-xs font-semibold text-slate-500">
-                              {product.priceCurrency || 'USD'}
+                    <div className="pt-3.5 border-t border-slate-100 mt-auto space-y-3">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div>
+                          {product.price ? (
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-xl font-black font-fun text-[#0F294A] tabular-nums">
+                                ${product.price}
+                              </span>
+                              <span className="text-[11px] font-bold text-slate-500">
+                                {product.priceCurrency || 'USD'}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-xs font-bold text-[#0F294A]">
+                              Direct Storefront
                             </span>
+                          )}
+                          <span className="block text-[11px] font-medium text-slate-500">
+                            {product.marketplace} · Instant Access
                           </span>
-                        ) : (
-                          <span className="text-xs font-semibold text-slate-600">
-                            {product.format || 'Digital PDF Printable'} · {product.marketplace}
-                          </span>
-                        )}
+                        </div>
 
                         <button
                           type="button"
@@ -988,7 +1007,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => soundEngine.playPop()}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-xs sm:text-sm border-b-2 border-amber-500/70 flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 shadow-xs"
+                          className="flex-1 h-10 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-xs sm:text-sm border-b-2 border-amber-500/70 flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 shadow-xs"
                         >
                           <span>{product.buttonLabel || 'Buy Now'}</span>
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -1000,10 +1019,10 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                             soundEngine.playPop();
                             onToggleBagItem(product.id);
                           }}
-                          className={`py-2.5 px-3.5 rounded-xl border-2 font-fun font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                          className={`h-10 px-3.5 rounded-xl border font-fun font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                             isSaved
                               ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                              : 'bg-sky-50/70 border-sky-200 hover:border-sky-400 text-[#0F294A]'
+                              : 'bg-slate-50 border-slate-200 hover:border-sky-300 hover:bg-sky-50 text-[#0F294A]'
                           }`}
                         >
                           {isSaved ? (
@@ -1013,7 +1032,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                             </>
                           ) : (
                             <>
-                              <ShoppingBag className="w-3.5 h-3.5 text-sky-600" />
+                              <ShoppingBag className="w-3.5 h-3.5 text-sky-700" />
                               <span>Add</span>
                             </>
                           )}

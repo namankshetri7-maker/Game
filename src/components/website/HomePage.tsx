@@ -210,6 +210,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <img
                       src={activeHeroShot.src}
                       alt={activeHeroShot.alt}
+                      fetchPriority="high"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-[220px] sm:h-[340px] object-contain rounded-lg sm:rounded-xl"
                     />
@@ -237,6 +239,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                           <img
                             src={shot.src}
                             alt={shot.alt}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-full h-11 sm:h-16 object-cover object-top rounded-lg"
                           />
@@ -325,7 +329,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       />
 
       {/* 4. Explore the 5 Early Learning Worlds + Printable Books */}
-      <section id="worlds" className="max-w-7xl mx-auto px-3.5 sm:px-8 py-10 sm:py-18 w-full">
+      <section id="worlds" className="cv-section max-w-7xl mx-auto px-3.5 sm:px-8 py-10 sm:py-18 w-full">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10">
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider font-fun mb-1.5 text-sky-700">
@@ -460,7 +464,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       />
 
       {/* 4. Early Learning Promise & One-Time Family Unlock */}
-      <section id="about" className="max-w-7xl mx-auto px-3.5 sm:px-8 py-10 sm:py-18 w-full">
+      <section id="about" className="cv-section max-w-7xl mx-auto px-3.5 sm:px-8 py-10 sm:py-18 w-full">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
           <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-10 border-2 border-sky-200 shadow-xs flex flex-col justify-between gap-6">
             <div>

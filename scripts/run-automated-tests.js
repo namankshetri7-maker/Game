@@ -1246,7 +1246,7 @@ test('Suite 24: Portrait phone 3D framing, mobile layout & 14 preschool/ages 3-5
 
   // 1. Phone-responsive 3D camera FOV & portrait zoom distance framing
   assert.ok(sceneSrc.includes('getResponsiveFov') && sceneSrc.includes('getResponsivePreset'), 'wonderWorld3DScene.ts must adapt FOV & camera distance for portrait phones');
-  assert.ok(simSrc.includes('h-[420px] sm:h-[540px]'), 'WonderWorld3DSimulator must use phone-friendly canvas height');
+  assert.ok(simSrc.includes('h-[420px] sm:h-[540px]') || simSrc.includes('h-[430px] sm:h-[540px]'), 'WonderWorld3DSimulator must use phone-friendly canvas height');
   assert.ok(simSrc.includes('Orbit On'), 'WonderWorld3DSimulator must use compact phone control labels');
 
   // 2. All 18 blog posts + early learners / preschool / kids aged 3-5 SEO coverage
@@ -1608,84 +1608,37 @@ test('Suite 29: Expressive characters, Vehicle Garage, all-island shops/keepers,
 
 
 // =========================================================================
-// SUITE 29: EXPRESSIVE CHARACTERS, PER-ISLAND SHOPS, CUSTOM ISLAND & DATE MODE
+// SUITE 30: FULLSCREEN 3D HUD PARITY, SITE SPEED/TOUCH OPTIMIZATION & RETAIL STORE
 // =========================================================================
-test('Suite 29: Expressive characters, Vehicle Garage, all-island shops/keepers, House/My Shop/My Island, and Bella Date mode', async () => {
-  const esbuild = await import('esbuild');
-  const sandboxSrc = fs.readFileSync(path.resolve('src/data/bunnySandboxState.ts'), 'utf8');
-  const buildersSrc = fs.readFileSync(path.resolve('src/engine/wonderIslandBuilders.ts'), 'utf8');
-  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+test('Suite 30: Fullscreen 3D HUD parity above Navbar, site-wide speed & touch optimization, and retail store UI', () => {
   const simSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
+  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const appSrc = fs.readFileSync(path.resolve('src/App.tsx'), 'utf8');
+  const cssSrc = fs.readFileSync(path.resolve('src/index.css'), 'utf8');
+  const navbarSrc = fs.readFileSync(path.resolve('src/components/website/Navbar.tsx'), 'utf8');
+  const storePageSrc = fs.readFileSync(path.resolve('src/components/website/StorePage.tsx'), 'utf8');
+  const storeSectionSrc = fs.readFileSync(path.resolve('src/components/website/StoreSection.tsx'), 'utf8');
+  const pdpSrc = fs.readFileSync(path.resolve('src/components/website/ProductDetailPage.tsx'), 'utf8');
 
-  const transformed = esbuild.transformSync(sandboxSrc, { loader: 'ts', format: 'esm' });
-  const moduleUrl = `data:text/javascript;base64,${Buffer.from(transformed.code).toString('base64')}`;
+  // 1. 3D Fullscreen HUD parity & z-index layering above sticky Navbar (z-[100])
+  assert.ok(navbarSrc.includes('z-[100]'), 'Navbar keeps z-[100]');
+  assert.ok(simSrc.includes('z-[130]') && simSrc.includes('h-[100dvh]'), 'WonderWorld3DSimulator fullscreen must layer at z-[130] above sticky Navbar');
+  assert.ok(simSrc.includes('env(safe-area-inset-top)') && simSrc.includes('env(safe-area-inset-bottom)'), 'WonderWorld3DSimulator fullscreen must respect safe-area insets');
+  assert.ok(simSrc.includes('Wonder Hub · 5 Islands'), 'WonderWorld3DSimulator must display unified 5-island hub label');
 
-  const memStore = new Map();
-  const prevLS = globalThis.localStorage;
-  globalThis.localStorage = {
-    getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
-    setItem: (k, v) => memStore.set(k, String(v)),
-    removeItem: (k) => memStore.delete(k),
-    clear: () => memStore.clear(),
-  };
+  // 2. WebGL viewport pausing & responsive DPR + site-wide React.lazy code splitting & touch speed
+  assert.ok(sceneSrc.includes('IntersectionObserver') && sceneSrc.includes('visibilitychange'), 'wonderWorld3DScene.ts must pause off-screen/background WebGL loop');
+  assert.ok(sceneSrc.includes('w < 768 ? 1.5 : 2'), 'wonderWorld3DScene.ts must cap mobile pixel ratio at 1.5 for battery and FPS');
+  assert.ok(appSrc.includes('lazy(') && appSrc.includes('<Suspense'), 'App.tsx must code-split secondary routes and game chunks via React.lazy');
+  assert.ok(appSrc.includes("behavior: 'auto'"), 'App.tsx navigation must scroll instantaneously without smooth-scroll lag');
+  assert.ok(cssSrc.includes('touch-action: manipulation') && cssSrc.includes('.cv-section'), 'index.css must remove 300ms tap delay and support content-visibility');
+  assert.ok(!navbarSrc.includes('backdrop-blur-xl'), 'Navbar header must avoid heavy full-width backdrop-blur compositing lag');
 
-  try {
-    const mod = await import(moduleUrl);
-    assert.equal(mod.ISLAND_SHOPKEEPERS.length, 6, 'All 6 islands (Hub + 5 learning worlds) must have unique shopkeepers');
-    for (const wId of ['overview', 'world_math', 'world_phonics', 'world_geography', 'world_science', 'world_logic']) {
-      assert.ok(mod.ISLAND_SHOPKEEPERS.some((k) => k.worldId === wId), `Island ${wId} must host an interactive shopkeeper`);
-    }
-    assert.equal(mod.DATE_SPOTS.length, 5, 'Must define 5 scenic Bella Bunny date spots');
-    assert.ok(mod.ALL_CREATION_CATALOG.some((c) => c.type === 'my_shop'), 'Creation catalog must include My Shop');
-    assert.ok(mod.ALL_CREATION_CATALOG.some((c) => c.type === 'custom_island'), 'Creation catalog must include Custom Island');
-    assert.ok(mod.ISLAND_SHOP_SPECIALS.length >= 4, 'Island shop specials must include themed island items');
-
-    const defaults = mod.loadBunnySandboxState();
-    mod.saveBunnySandboxState({
-      ...defaults,
-      playerShopName: 'Sunny Bunny Bakery',
-      shopIncomeEarned: 45,
-      dateCount: 3,
-      activeDateSpotId: 'date_starlight',
-      creations: [
-        ...defaults.creations,
-        { id: 'test_island_1', type: 'custom_island', x: 5.5, y: -0.05, z: -13.5, rotationY: 0, worldId: 'overview', createdAt: 1700000002000 },
-        { id: 'test_shop_1', type: 'my_shop', x: 5.5, y: 0.78, z: -13.5, rotationY: 0.2, worldId: 'overview', createdAt: 1700000003000 },
-      ],
-    });
-    const reloaded = mod.loadBunnySandboxState();
-    assert.equal(reloaded.playerShopName, 'Sunny Bunny Bakery', 'Custom player shop name must persist');
-    assert.equal(reloaded.shopIncomeEarned, 45, 'Shop coin income must persist');
-    assert.equal(reloaded.dateCount, 3, 'Bella Date count must persist');
-    assert.ok(reloaded.creations.some((c) => c.type === 'custom_island'), 'Player-built custom island must persist');
-    assert.ok(reloaded.creations.some((c) => c.type === 'my_shop'), 'Player-built My Shop must persist');
-  } finally {
-    globalThis.localStorage = prevLS;
-  }
-
-  // Expressive 3D eye details + shopkeepers + custom island/shop builders
-  assert.ok(buildersSrc.includes('addClearEyes') && buildersSrc.includes('catchMat'), 'wonderIslandBuilders.ts must render crisp sclera + pupil + catchlight eyes for world NPCs');
-  assert.ok(buildersSrc.includes('export function buildIslandShopBooth') && buildersSrc.includes('export function buildShopkeeperRig'), 'wonderIslandBuilders.ts must build themed island shop booths and shopkeepers');
-  assert.ok(buildersSrc.includes("type === 'my_shop'") && buildersSrc.includes("type === 'custom_island'"), 'wonderIslandBuilders.ts must build player-owned My Shop and Custom Island meshes');
-
-  // Open-world scene navigation, dynamic custom island elevation & Bella Date Mode
-  for (const sym of [
-    'getDynamicTerrainHeightAt',
-    'talkToShopkeeper',
-    'setDateMode',
-    'navigateToDateSpot',
-    'shopEntries',
-    'dateModeActive',
-    'nearShopkeeperId',
-  ]) {
-    assert.ok(sceneSrc.includes(sym), `wonderWorld3DScene.ts must implement ${sym}`);
-  }
-
-  // UI HUD panels for Vehicles, Per-Island Shops & Keepers, House/Shop/Island builder & Date Planner
-  assert.ok(simSrc.includes("'vehicles'") && simSrc.includes("'keeper'") && simSrc.includes("'date'"), 'WonderWorld3DSimulator must expose Vehicles, Shopkeeper, and Bella Date HUD panels');
-  assert.ok(simSrc.includes('ALL_CREATION_CATALOG') && simSrc.includes('Collect My Shop'), 'WonderWorld3DSimulator must expose extended property builder and My Shop coin collection');
-  assert.ok(!simSrc.includes('backdrop-blur') && !simSrc.includes('animate-pulse'), 'WonderWorld3DSimulator must keep overlays sharp without backdrop-blur or animate-pulse');
+  // 3. Professional store UI & lazy-decoded retail media
+  assert.ok(storePageSrc.includes('lg:divide-x divide-slate-200'), 'StorePage highlights bar must use crisp divided merchant strip');
+  assert.ok(storeSectionSrc.includes('loading="lazy"') && pdpSrc.includes('decoding="async"'), 'Store cards and PDP must lazy-load and async-decode images');
 });
+
 
 
 

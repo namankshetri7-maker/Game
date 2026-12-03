@@ -69,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-[100] bg-white/95 backdrop-blur-xl border-b-2 border-sky-200 font-body shadow-xs pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-[100] bg-white border-b-2 border-sky-200 font-body shadow-xs pt-[env(safe-area-inset-top)]">
       {/* Top-of-Website Pick Room Colour Strip */}
       <div className={`${activeRoomTheme.pageBgClass} border-b border-sky-200/70 transition-colors duration-300`}>
         <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-1 sm:py-1.5 flex items-center justify-between gap-1.5 sm:gap-2 text-[11px] sm:text-xs">

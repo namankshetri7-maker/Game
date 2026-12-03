@@ -3,7 +3,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, ShieldCheck } from 'lucide-react';
+import { BookOpen, ChevronRight, Printer, ShieldCheck, Users } from 'lucide-react';
 import { StoreProduct } from '../../data/storeCatalog';
 import {
   ROOM_COLOUR_CHANGE_EVENT,
@@ -60,7 +60,7 @@ export const StorePage: React.FC<StorePageProps> = ({
   return (
     <div className={`min-h-screen ${activeRoomTheme.pageBgClass} text-[#0F294A] font-body transition-colors duration-300`}>
       {/* Clean Breadcrumb Bar */}
-      <div className="bg-white border-b border-sky-200 px-4 sm:px-8 py-3.5">
+      <div className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 font-medium">
             <a
@@ -74,31 +74,54 @@ export const StorePage: React.FC<StorePageProps> = ({
             <span className="text-[#0F294A] font-bold">Store</span>
           </nav>
 
-          <div className="flex items-center gap-1.5 text-slate-600 font-medium">
+          <div className="flex items-center gap-1.5 text-slate-600 font-semibold">
             <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Instant Digital Downloads · Kid-Safe Printables · Offline App</span>
+            <span>Verified Direct Storefront · Instant Digital Delivery · Ad-Free</span>
           </div>
         </div>
       </div>
 
-      {/* Kids Learning Shop Highlights Strip */}
+      {/* Professional Kids Learning Store Highlights Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-2">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-fun">
-          <div className="bg-white/95 rounded-2xl border border-sky-200 px-4 py-3">
-            <span className="block font-black text-[#0F294A]">8 Learning Products</span>
-            <span className="text-slate-600 font-semibold">Workbooks, Colouring &amp; App</span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 bg-white rounded-2xl border border-slate-200 shadow-2xs divide-y lg:divide-y-0 lg:divide-x divide-slate-200 text-xs font-fun overflow-hidden">
+          <div className="px-4 py-3.5 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center shrink-0">
+              <BookOpen className="w-4 h-4 text-sky-700" />
+            </div>
+            <div>
+              <span className="block font-black text-[#0F294A]">8 Learning Products</span>
+              <span className="text-slate-600 font-medium">Workbooks, Colouring &amp; App</span>
+            </div>
           </div>
-          <div className="bg-white/95 rounded-2xl border border-sky-200 px-4 py-3">
-            <span className="block font-black text-[#0F294A]">Ages 3–5 &amp; 6–8</span>
-            <span className="text-slate-600 font-semibold">Preschool to Grade 2</span>
+
+          <div className="px-4 py-3.5 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
+              <Users className="w-4 h-4 text-amber-700" />
+            </div>
+            <div>
+              <span className="block font-black text-[#0F294A]">Ages 3–5 &amp; 6–8</span>
+              <span className="text-slate-600 font-medium">Preschool to Grade 2</span>
+            </div>
           </div>
-          <div className="bg-white/95 rounded-2xl border border-sky-200 px-4 py-3">
-            <span className="block font-black text-[#0F294A]">300 DPI Printables</span>
-            <span className="text-slate-600 font-semibold">A4 &amp; US Letter Home/Class</span>
+
+          <div className="px-4 py-3.5 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center shrink-0">
+              <Printer className="w-4 h-4 text-orange-700" />
+            </div>
+            <div>
+              <span className="block font-black text-[#0F294A]">300 DPI Printables</span>
+              <span className="text-slate-600 font-medium">A4 &amp; US Letter Ready</span>
+            </div>
           </div>
-          <div className="bg-white/95 rounded-2xl border border-sky-200 px-4 py-3">
-            <span className="block font-black text-[#0F294A]">One-Time Access</span>
-            <span className="text-slate-600 font-semibold">Zero Subscriptions or Ads</span>
+
+          <div className="px-4 py-3.5 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4 text-emerald-700" />
+            </div>
+            <div>
+              <span className="block font-black text-[#0F294A]">One-Time Access</span>
+              <span className="text-slate-600 font-medium">Zero Subscriptions or Ads</span>
+            </div>
           </div>
         </div>
       </div>

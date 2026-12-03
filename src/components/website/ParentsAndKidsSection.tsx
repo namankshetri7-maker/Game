@@ -101,7 +101,7 @@ export const ParentsAndKidsSection: React.FC<ParentsAndKidsSectionProps> = ({
     <section
       id="parents-and-kids"
       aria-labelledby="parents-kids-heading"
-      className="max-w-7xl mx-auto px-3.5 sm:px-8 py-10 sm:py-18 w-full"
+      className="cv-section max-w-7xl mx-auto px-3.5 sm:px-8 py-10 sm:py-18 w-full"
     >
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
         <div className="max-w-2xl">
@@ -263,6 +263,8 @@ export const ParentsAndKidsSection: React.FC<ParentsAndKidsSectionProps> = ({
                       <img
                         src={book.coverImage}
                         alt={book.coverAlt}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-12 h-12 rounded-xl object-contain bg-white border border-amber-100 shrink-0"
                       />

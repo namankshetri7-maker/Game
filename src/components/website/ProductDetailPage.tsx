@@ -180,6 +180,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <img
                   src={activeDisplayImage}
                   alt={activeDisplayAlt}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
                   className="w-full h-full object-contain rounded-2xl drop-shadow-sm"
@@ -208,6 +209,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     <img
                       src={shot.src}
                       alt={shot.alt}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className={`w-full h-16 rounded-lg ${
                         isVerticalPhoneGallery ? 'object-cover object-top' : 'object-contain bg-[#F5FAFF]'
@@ -438,6 +441,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     <img
                       src={rel.coverImage}
                       alt={rel.coverAlt}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain rounded-xl drop-shadow-sm transition-transform duration-300 group-hover:scale-[1.04]"
                     />

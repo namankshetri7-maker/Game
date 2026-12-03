@@ -288,7 +288,9 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
   const [buildSnap, setBuildSnap] = useState(true);
   const [removeMode, setRemoveMode] = useState(false);
   const [cameraStyle, setCameraStyle] = useState<ExploreCameraStyle>('close');
-  const [showMinimap, setShowMinimap] = useState(true);
+  const [showMinimap, setShowMinimap] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
+  );
   const [minimap, setMinimap] = useState<MinimapTelemetry | null>(null);
   const [navigatingLabel, setNavigatingLabel] = useState<string | null>(null);
   const [buildStatus, setBuildStatus] = useState<BuildPreviewStatus>({
@@ -1096,7 +1098,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[90] w-screen h-[100dvh] bg-[#EBF6FF] overflow-hidden'
+          ? 'fixed inset-0 z-[130] w-screen h-[100dvh] bg-[#EBF6FF] overflow-hidden'
           : 'relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border-2 border-sky-200 shadow-lg bg-[#EBF6FF]'
       }
     >
@@ -1106,7 +1108,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
         className={
           isFullscreen
             ? 'w-full h-full touch-none select-none'
-            : 'w-full h-[420px] sm:h-[540px] lg:h-[600px] touch-none select-none'
+            : 'w-full h-[430px] sm:h-[540px] lg:h-[600px] touch-none select-none'
         }
         aria-label="Interactive 3D Wonder World Kids Open-World Simulator"
       />
@@ -1207,56 +1209,250 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
         </div>
       )}
 
-      {/* Top-Left Compact Location & Stats Badge (Uncluttered Viewport Center!) */}
-      <div className="absolute top-2.5 sm:top-3.5 left-2.5 sm:left-3.5 max-w-[235px] sm:max-w-[330px] pointer-events-auto z-20">
-        <div className="bg-white/95 border border-sky-200 rounded-xl sm:rounded-2xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs sm:text-sm font-black font-fun text-[#0F294A] truncate">
-              {activeWorld
-                ? `${activeWorld.icon} ${activeWorld.title}`
-                : hoveredWorld
-                  ? `Tap: ${hoveredWorld.title}`
-                  : isExploring
-                    ? 'Wonder Hub Village'
-                    : '5 Wonder Worlds'}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 text-[10px] sm:text-[11px] font-bold font-fun text-slate-600 mt-0.5 tabular-nums">
-            <span className="inline-flex items-center gap-0.5 text-amber-800">
-              <Star className="w-3 h-3 fill-amber-500 text-amber-600" />
-              {starsCollected}/{totalStars}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-0.5 text-yellow-800">
-              <Coins className="w-3 h-3 text-amber-600" />
-              {sandboxState.wonderCoins}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-0.5 text-rose-700">
-              <Heart className="w-3 h-3 fill-rose-500 text-rose-500" />
-              {sandboxState.cozyHearts}
-            </span>
-          </div>
-
-          {(statusNote || isExploring) && (
-            <div className="text-[10px] sm:text-[11px] font-semibold text-sky-800 mt-0.5 truncate">
-              {statusNote
-                ? statusNote
-                : nearbyNpcMeta
-                  ? `Next to ${nearbyNpcMeta.name} — tap Talk!`
-                  : proximity?.nearShop
-                    ? 'At Village Shop — tap Open Shop!'
-                    : 'Drag stick to move · Tap friends or land!'}
+      {/* Unified Responsive Top HUD Row (Never overlaps on narrow phones or hides under Navbar in Full Screen) */}
+      <div className="absolute top-0 inset-x-0 z-20 p-2 sm:p-3.5 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] flex items-start justify-between gap-1.5 sm:gap-3 pointer-events-none">
+        {/* Top-Left Compact Location & Stats Badge */}
+        <div className="min-w-0 max-w-[46%] sm:max-w-[330px] pointer-events-auto">
+          <div className="bg-white/95 border border-sky-200 rounded-xl sm:rounded-2xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 shadow-sm">
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] sm:text-sm font-black font-fun text-[#0F294A] truncate">
+                {activeWorld
+                  ? `${activeWorld.icon} ${activeWorld.title}`
+                  : hoveredWorld
+                    ? `Tap: ${hoveredWorld.title}`
+                    : isExploring
+                      ? 'Wonder Hub · 5 Islands'
+                      : '5 Wonder Worlds'}
+              </span>
             </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-bold font-fun text-slate-600 mt-0.5 tabular-nums">
+              <span className="inline-flex items-center gap-0.5 text-amber-800">
+                <Star className="w-3 h-3 fill-amber-500 text-amber-600" />
+                {starsCollected}/{totalStars}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-0.5 text-yellow-800">
+                <Coins className="w-3 h-3 text-amber-600" />
+                {sandboxState.wonderCoins}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-0.5 text-rose-700">
+                <Heart className="w-3 h-3 fill-rose-500 text-rose-500" />
+                {sandboxState.cozyHearts}
+              </span>
+            </div>
+
+            {(statusNote || isExploring) && (
+              <div className="text-[10px] sm:text-[11px] font-semibold text-sky-800 mt-0.5 truncate">
+                {statusNote
+                  ? statusNote
+                  : nearbyNpcMeta
+                    ? `Next to ${nearbyNpcMeta.name} — tap Talk!`
+                    : proximity?.nearShop
+                      ? 'At Village Shop — tap Open Shop!'
+                      : '5 Islands linked · Drag stick or tap land!'}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Top-Right Ergonomic Toolbar (Matches seamlessly in normal card AND full-screen view) */}
+        <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end max-w-[54%] sm:max-w-none pointer-events-auto">
+          {isExploring && (
+            <>
+              <button
+                type="button"
+                onClick={handleFindNearestStar}
+                className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
+                title="Steer Wonder Bunny automatically across bridges to the nearest uncollected star"
+              >
+                <Compass className="w-3.5 h-3.5 text-amber-600" />
+                <span className="hidden md:inline">
+                  {starsCollected >= totalStars ? 'Replay Stars' : 'Next Star'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setCameraStyle((prev) => (prev === 'close' ? 'scenic' : 'close'));
+                }}
+                className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap ${
+                  cameraStyle === 'scenic'
+                    ? 'bg-sky-600 border-sky-700 text-white'
+                    : 'bg-white/95 hover:bg-sky-50 border-sky-200 text-[#0F294A]'
+                }`}
+                title="Toggle close follow camera vs wide scenic view"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span className="hidden lg:inline">{cameraStyle === 'scenic' ? 'Scenic' : 'Follow'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setShowMinimap((prev) => !prev);
+                }}
+                aria-pressed={showMinimap}
+                className={`px-2 py-1.5 rounded-xl border font-fun font-bold text-[11px] shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
+                  showMinimap
+                    ? 'bg-sky-100 border-sky-300 text-sky-900'
+                    : 'bg-white/95 hover:bg-sky-50 border-sky-200 text-[#0F294A]'
+                }`}
+                title="Toggle 5-Island Radar Mini-Map"
+              >
+                <MapIcon className="w-3.5 h-3.5 text-sky-700" />
+                <span className="hidden lg:inline">Radar</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setActivePanel((p) => (p === 'vehicles' ? 'none' : 'vehicles'));
+                }}
+                aria-pressed={activePanel === 'vehicles'}
+                className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
+                  activePanel === 'vehicles'
+                    ? 'bg-sky-700 border-sky-800 text-white'
+                    : 'bg-white/95 hover:bg-sky-50 border-sky-200 text-[#0F294A]'
+                }`}
+                title="Select Vehicles & Rides"
+              >
+                <Car className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Vehicles</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setActivePanel((p) => (p === 'date' ? 'none' : 'date'));
+                }}
+                aria-pressed={activePanel === 'date'}
+                className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
+                  activePanel === 'date' || isOnDate
+                    ? 'bg-rose-500 border-rose-600 text-white'
+                    : 'bg-white/95 hover:bg-rose-50 border-rose-200 text-rose-900'
+                }`}
+                title="Go on a romantic island Date with Bella Bunny!"
+              >
+                <Heart className="w-3.5 h-3.5 fill-current" />
+                <span className="hidden sm:inline">{isOnDate ? 'On Date' : 'Date Bella'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setActivePanel((p) => (p === 'friends' ? 'none' : 'friends'));
+                }}
+                aria-pressed={activePanel === 'friends'}
+                className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
+                  activePanel === 'friends'
+                    ? 'bg-pink-600 border-pink-700 text-white'
+                    : 'bg-white/95 hover:bg-pink-50 border-pink-200 text-pink-900'
+                }`}
+                title="See all friends & visit Bella Bunny"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Friends</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setActiveShopWorldId(focusId || 'overview');
+                  setActivePanel((p) => (p === 'shop' ? 'none' : 'shop'));
+                }}
+                aria-pressed={activePanel === 'shop'}
+                className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
+                  activePanel === 'shop'
+                    ? 'bg-amber-500 border-amber-600 text-white'
+                    : 'bg-white/95 hover:bg-amber-50 border-amber-200 text-amber-900'
+                }`}
+                title="Visit any island shop & talk to shopkeepers"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Shops</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setActivePanel((p) => (p === 'build' ? 'none' : 'build'));
+                }}
+                aria-pressed={activePanel === 'build'}
+                className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
+                  activePanel === 'build'
+                    ? 'bg-violet-600 border-violet-700 text-white'
+                    : 'bg-white/95 hover:bg-violet-50 border-violet-200 text-violet-900'
+                }`}
+                title="Create House, Own Shop, or Custom Island (Shortcut: B)"
+              >
+                <Hammer className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Build</span>
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={cycleTimeOfDay}
+            className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-amber-50 border border-sky-200 text-[#0F294A] font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition"
+            title="Switch Day, Sunset, or Starry Night lighting"
+          >
+            {timeIcon}
+            <span className="hidden md:inline">{timeLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundEngine.playPop();
+              setDockCollapsed(false);
+              setIsFullscreen((prev) => !prev);
+            }}
+            aria-label={isFullscreen ? 'Exit Full Screen 3D World' : 'Expand Full Screen 3D World'}
+            className="px-2.5 py-1.5 rounded-xl bg-[#0F294A] hover:bg-sky-900 text-white font-fun font-bold text-[11px] sm:text-xs shadow-sm inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 className="w-3.5 h-3.5" />
+                <span>Exit Full</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>Full Screen</span>
+              </>
+            )}
+          </button>
+
+          {(isExploring || isFullscreen) && (
+            <button
+              type="button"
+              onClick={handleExitGame}
+              aria-label="Exit 3D Game"
+              className="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 border border-rose-700 text-white font-fun font-black text-[11px] sm:text-xs shadow-sm inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
+              title="Exit Wonder Bunny 3D Game back to site overview"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Exit Game</span>
+            </button>
           )}
         </div>
       </div>
 
-      {/* Interactive Archipelago Radar Mini-Map (Explore Mode, Crisp Solid Surface) */}
+      {/* Interactive Archipelago Radar Mini-Map (Works in both desktop & mobile fullscreen!) */}
       {isExploring && showMinimap && minimap && (
         <div
-          className="hidden sm:block absolute top-[88px] left-3.5 z-20 w-[166px] bg-white/95 border border-sky-200 rounded-2xl p-2 shadow-sm pointer-events-auto"
+          className="absolute top-[74px] sm:top-[88px] left-2 sm:left-3.5 z-20 w-[132px] sm:w-[166px] bg-white/95 border border-sky-200 rounded-2xl p-1.5 sm:p-2 shadow-sm pointer-events-auto"
           aria-label="Archipelago Navigation Mini-Map"
         >
           <div className="flex items-center justify-between gap-1 px-0.5 mb-1">
@@ -1386,192 +1582,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
         </div>
       )}
 
-      {/* Top-Right Ergonomic Toolbar (Next Star, Camera View, Friends, Shop, Build, Sky, Full Screen, Exit Game) */}
-      <div className="absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-20 flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end max-w-[235px] sm:max-w-none pointer-events-auto">
-        {isExploring && (
-          <>
-            <button
-              type="button"
-              onClick={handleFindNearestStar}
-              className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
-              title="Steer Wonder Bunny automatically across bridges to the nearest uncollected star"
-            >
-              <Compass className="w-3.5 h-3.5 text-amber-600" />
-              <span className="hidden md:inline">
-                {starsCollected >= totalStars ? 'Replay Stars' : 'Next Star'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setCameraStyle((prev) => (prev === 'close' ? 'scenic' : 'close'));
-              }}
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap ${
-                cameraStyle === 'scenic'
-                  ? 'bg-sky-600 border-sky-700 text-white'
-                  : 'bg-white/95 hover:bg-sky-50 border-sky-200 text-[#0F294A]'
-              }`}
-              title="Toggle close follow camera vs wide scenic view"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">{cameraStyle === 'scenic' ? 'Scenic' : 'Follow'}</span>
-            </button>
-
-            {!showMinimap && (
-              <button
-                type="button"
-                onClick={() => {
-                  soundEngine.playPop();
-                  setShowMinimap(true);
-                }}
-                className="hidden sm:inline-flex px-2 py-1.5 rounded-xl bg-white/95 hover:bg-sky-50 border border-sky-200 text-[#0F294A] font-fun font-bold text-[11px] shadow-xs items-center gap-1 cursor-pointer transition"
-                title="Show Island Radar Mini-Map"
-              >
-                <MapIcon className="w-3.5 h-3.5 text-sky-700" />
-                <span className="hidden lg:inline">Radar</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setActivePanel((p) => (p === 'vehicles' ? 'none' : 'vehicles'));
-              }}
-              aria-pressed={activePanel === 'vehicles'}
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
-                activePanel === 'vehicles'
-                  ? 'bg-sky-700 border-sky-800 text-white'
-                  : 'bg-white/95 hover:bg-sky-50 border-sky-200 text-[#0F294A]'
-              }`}
-              title="Select Vehicles & Rides"
-            >
-              <Car className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Vehicles</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setActivePanel((p) => (p === 'date' ? 'none' : 'date'));
-              }}
-              aria-pressed={activePanel === 'date'}
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
-                activePanel === 'date' || isOnDate
-                  ? 'bg-rose-500 border-rose-600 text-white'
-                  : 'bg-white/95 hover:bg-rose-50 border-rose-200 text-rose-900'
-              }`}
-              title="Go on a romantic island Date with Bella Bunny!"
-            >
-              <Heart className="w-3.5 h-3.5 fill-current" />
-              <span className="hidden sm:inline">{isOnDate ? 'On Date' : 'Date Bella'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setActivePanel((p) => (p === 'friends' ? 'none' : 'friends'));
-              }}
-              aria-pressed={activePanel === 'friends'}
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
-                activePanel === 'friends'
-                  ? 'bg-pink-600 border-pink-700 text-white'
-                  : 'bg-white/95 hover:bg-pink-50 border-pink-200 text-pink-900'
-              }`}
-              title="See all friends & visit Bella Bunny"
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Friends</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setActiveShopWorldId(focusId || 'overview');
-                setActivePanel((p) => (p === 'shop' ? 'none' : 'shop'));
-              }}
-              aria-pressed={activePanel === 'shop'}
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
-                activePanel === 'shop'
-                  ? 'bg-amber-500 border-amber-600 text-white'
-                  : 'bg-white/95 hover:bg-amber-50 border-amber-200 text-amber-900'
-              }`}
-              title="Visit any island shop & talk to shopkeepers"
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Shops</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playPop();
-                setActivePanel((p) => (p === 'build' ? 'none' : 'build'));
-              }}
-              aria-pressed={activePanel === 'build'}
-              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
-                activePanel === 'build'
-                  ? 'bg-violet-600 border-violet-700 text-white'
-                  : 'bg-white/95 hover:bg-violet-50 border-violet-200 text-violet-900'
-              }`}
-              title="Create House, Own Shop, or Custom Island (Shortcut: B)"
-            >
-              <Hammer className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Build</span>
-            </button>
-          </>
-        )}
-
-        <button
-          type="button"
-          onClick={cycleTimeOfDay}
-          className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-amber-50 border border-sky-200 text-[#0F294A] font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition"
-          title="Switch Day, Sunset, or Starry Night lighting"
-        >
-          {timeIcon}
-          <span className="hidden md:inline">{timeLabel}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            soundEngine.playPop();
-            setIsFullscreen((prev) => !prev);
-          }}
-          aria-label={isFullscreen ? 'Exit Full Screen 3D World' : 'Expand Full Screen 3D World'}
-          className="px-2.5 py-1.5 rounded-xl bg-[#0F294A] hover:bg-sky-900 text-white font-fun font-bold text-[11px] sm:text-xs shadow-sm inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
-        >
-          {isFullscreen ? (
-            <>
-              <Minimize2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Exit Full</span>
-            </>
-          ) : (
-            <>
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span>Full Screen</span>
-            </>
-          )}
-        </button>
-
-        {(isExploring || isFullscreen) && (
-          <button
-            type="button"
-            onClick={handleExitGame}
-            aria-label="Exit 3D Game"
-            className="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 border border-rose-700 text-white font-fun font-black text-[11px] sm:text-xs shadow-sm inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
-            title="Exit Wonder Bunny 3D Game back to site overview"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Exit Game</span>
-          </button>
-        )}
-      </div>
+      {/* (Top-Right Toolbar is inside unified Top HUD container above) */}
 
       {/* Aerial Overview Action Strip (Clean centered call-to-play before diving) */}
       {!isExploring && !webglUnavailable && (
@@ -2329,7 +2340,11 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
       )}
 
       {/* Collapsible Unified Bottom Go-To World & Age Dock OR Live Architectural Build Dock */}
-      <div className="absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 w-[96%] sm:w-[94%] max-w-[940px] flex flex-col items-center pointer-events-none z-20">
+      <div
+        className={`absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 w-[96%] sm:w-[94%] max-w-[940px] flex flex-col items-center pointer-events-none z-20 ${
+          isFullscreen ? 'pb-[env(safe-area-inset-bottom)]' : ''
+        }`}
+      >
         {isExploring && activePanel === 'build' ? (
           <div className="pointer-events-auto w-full bg-white/95 border-2 border-violet-300 rounded-2xl px-2.5 sm:px-3.5 py-2 shadow-lg flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2 flex-wrap">

@@ -495,6 +495,7 @@ export function mountWonderWorld3DSimulator(
   const isSoftwareGl = detectSoftwareWebGL();
   const width = Math.max(container.clientWidth || 800, 300);
   const height = Math.max(container.clientHeight || 460, 320);
+  const isCompactViewport = width < 768;
 
   const renderer = new THREE.WebGLRenderer({
     antialias: !isSoftwareGl,
@@ -503,7 +504,9 @@ export function mountWonderWorld3DSimulator(
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(
+    isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isCompactViewport ? 1.5 : 2)
+  );
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -557,7 +560,8 @@ export function mountWonderWorld3DSimulator(
   const keyLight = new THREE.DirectionalLight(0xfff4dd, 2.25);
   keyLight.position.set(16, 22, 14);
   keyLight.castShadow = !isSoftwareGl;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  const shadowRes = isCompactViewport ? 512 : 1024;
+  keyLight.shadow.mapSize.set(shadowRes, shadowRes);
   keyLight.shadow.camera.near = 2;
   keyLight.shadow.camera.far = 64;
   keyLight.shadow.camera.left = -22;
@@ -1858,6 +1862,9 @@ export function mountWonderWorld3DSimulator(
       controls.maxDistance = aspect < 1.0 ? 38 : 30;
     }
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 2)
+    );
     renderer.setSize(w, h);
     if (flyActive && !exploreMode) {
       const preset = getResponsivePreset(currentFocus, aspect);
@@ -1867,6 +1874,58 @@ export function mountWonderWorld3DSimulator(
   };
   const resizeObs = new ResizeObserver(handleResize);
   resizeObs.observe(container);
+
+  // Viewport + Tab Visibility Optimization: pause WebGL draw loop when scrolled off-screen
+  let isInViewport = true;
+  let isTabVisible = typeof document !== 'undefined' ? !document.hidden : true;
+  let loopPaused = false;
+
+  const scheduleNextFrame = () => {
+    if (isDisposed || loopPaused) return;
+    if (!isInViewport || !isTabVisible) {
+      loopPaused = true;
+      return;
+    }
+    if (isSoftwareGl) {
+      afterDraw(tick);
+    } else {
+      frameId = requestAnimationFrame(tick);
+    }
+  };
+
+  const resumeLoopIfNeeded = () => {
+    if (isDisposed) return;
+    if (isInViewport && isTabVisible && loopPaused) {
+      loopPaused = false;
+      clock.getDelta();
+      frameId = requestAnimationFrame(tick);
+    }
+  };
+
+  const handleVisibilityChange = () => {
+    isTabVisible = !document.hidden;
+    if (isTabVisible) {
+      resumeLoopIfNeeded();
+    }
+  };
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  let intersectionObs: IntersectionObserver | null = null;
+  if (typeof IntersectionObserver !== 'undefined') {
+    intersectionObs = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isInViewport = entry.isIntersecting;
+        if (isInViewport) {
+          handleResize();
+          resumeLoopIfNeeded();
+        }
+      },
+      { threshold: 0.02 }
+    );
+    intersectionObs.observe(container);
+  }
 
   // =========================================================================
   // ANIMATION LOOP (Zero-GC + Software WebGL afterDraw Pacing)
@@ -2809,11 +2868,7 @@ export function mountWonderWorld3DSimulator(
       onSyncFloatingAnchors(floatingAnchorPool);
     }
 
-    if (isSoftwareGl) {
-      afterDraw(tick);
-    } else {
-      frameId = requestAnimationFrame(tick);
-    }
+    scheduleNextFrame();
   };
 
   if (isSoftwareGl) {
@@ -3139,6 +3194,8 @@ export function mountWonderWorld3DSimulator(
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       resizeObs.disconnect();
+      intersectionObs?.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       controls.removeEventListener('start', stopFlyOnUserGrab);
       controls.removeEventListener('end', endUserGrab);
       window.removeEventListener('keydown', handleKeyDown);

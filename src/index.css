@@ -75,14 +75,29 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
   body {
     font-family: 'Fredoka', 'Quicksand', system-ui, -apple-system, sans-serif;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
     overflow-x: hidden;
     background-color: #f0f7ff;
     color: #0f172a;
+  }
+  a,
+  button,
+  [role="button"],
+  [role="tab"],
+  select,
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -92,6 +107,12 @@
 
 .font-body {
   font-family: 'Quicksand', sans-serif;
+}
+
+/* Deferred off-screen paint & layout optimization for long scrollable sections */
+.cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 560px;
 }
 
 /* Touch friendly for children */

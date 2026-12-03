@@ -3,47 +3,51 @@
  * 100% Offline Educational Game Suite (Ages 3–10) + Complete Multi-Page Website
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { DeviceFrameWrapper } from './components/DeviceFrameWrapper';
-import { WorldMap } from './components/WorldMap';
-import { WorldDetailView } from './components/WorldDetailView';
-import { DinoAdditionGame } from './games/DinoAdditionGame';
-import { WordBuilderBee } from './games/WordBuilderBee';
-import { ContinentJigsaw } from './games/ContinentJigsaw';
-import { AnimalSoundMemory } from './games/AnimalSoundMemory';
-import { ColorShadowMatch } from './games/ColorShadowMatch';
-import { ShapeSorterGame } from './games/ShapeSorterGame';
-import { UniversalMiniGameRunner } from './games/UniversalMiniGameRunner';
 import { MINI_GAMES_MATRIX } from './data/gameMatrix';
 import { ParentGateModal } from './components/ParentGateModal';
-import { ParentDashboard } from './components/ParentDashboard';
-import { GameDirectoryModal } from './components/GameDirectoryModal';
-import { StickerBookModal } from './components/StickerBookModal';
-import { PWAInstallModal } from './components/PWAInstallModal';
 
-// Website Pages
-import { FAQPage } from './components/website/FAQPage';
+// Core Above-The-Fold Shell (Eager for instant first paint)
 import { Navbar } from './components/website/Navbar';
 import { Footer } from './components/website/Footer';
 import { HomePage } from './components/website/HomePage';
-import { ExploreWorldsPage } from './components/website/ExploreWorldsPage';
-import { WorldDetailPage } from './components/website/WorldDetailPage';
-import { FreeDemoPage } from './components/website/FreeDemoPage';
-import { PricingPage } from './components/website/PricingPage';
-import { PurchaseSuccessPage } from './components/website/PurchaseSuccessPage';
-import { MyPurchasedGamesPage } from './components/website/MyPurchasedGamesPage';
-import { DownloadInstructionsPage } from './components/website/DownloadInstructionsPage';
-import { ParentInfoPage } from './components/website/ParentInfoPage';
-import { PrivacyPolicyPage } from './components/website/PrivacyPolicyPage';
-import { ContactSupportPage } from './components/website/ContactSupportPage';
-import { StorePage } from './components/website/StorePage';
-import { BlogIndexPage } from './components/website/BlogIndexPage';
-import { BlogPostPage } from './components/website/BlogPostPage';
+
+// Lazy-Loaded Interactive Games & App Views (Loaded on demand)
+const WorldMap = lazy(() => import('./components/WorldMap').then((m) => ({ default: m.WorldMap })));
+const WorldDetailView = lazy(() => import('./components/WorldDetailView').then((m) => ({ default: m.WorldDetailView })));
+const DinoAdditionGame = lazy(() => import('./games/DinoAdditionGame').then((m) => ({ default: m.DinoAdditionGame })));
+const WordBuilderBee = lazy(() => import('./games/WordBuilderBee').then((m) => ({ default: m.WordBuilderBee })));
+const ContinentJigsaw = lazy(() => import('./games/ContinentJigsaw').then((m) => ({ default: m.ContinentJigsaw })));
+const AnimalSoundMemory = lazy(() => import('./games/AnimalSoundMemory').then((m) => ({ default: m.AnimalSoundMemory })));
+const ColorShadowMatch = lazy(() => import('./games/ColorShadowMatch').then((m) => ({ default: m.ColorShadowMatch })));
+const ShapeSorterGame = lazy(() => import('./games/ShapeSorterGame').then((m) => ({ default: m.ShapeSorterGame })));
+const UniversalMiniGameRunner = lazy(() => import('./games/UniversalMiniGameRunner').then((m) => ({ default: m.UniversalMiniGameRunner })));
+const ParentDashboard = lazy(() => import('./components/ParentDashboard').then((m) => ({ default: m.ParentDashboard })));
+const GameDirectoryModal = lazy(() => import('./components/GameDirectoryModal').then((m) => ({ default: m.GameDirectoryModal })));
+const StickerBookModal = lazy(() => import('./components/StickerBookModal').then((m) => ({ default: m.StickerBookModal })));
+const PWAInstallModal = lazy(() => import('./components/PWAInstallModal').then((m) => ({ default: m.PWAInstallModal })));
+
+// Lazy-Loaded Secondary Website Pages
+const FAQPage = lazy(() => import('./components/website/FAQPage').then((m) => ({ default: m.FAQPage })));
+const ExploreWorldsPage = lazy(() => import('./components/website/ExploreWorldsPage').then((m) => ({ default: m.ExploreWorldsPage })));
+const WorldDetailPage = lazy(() => import('./components/website/WorldDetailPage').then((m) => ({ default: m.WorldDetailPage })));
+const FreeDemoPage = lazy(() => import('./components/website/FreeDemoPage').then((m) => ({ default: m.FreeDemoPage })));
+const PricingPage = lazy(() => import('./components/website/PricingPage').then((m) => ({ default: m.PricingPage })));
+const PurchaseSuccessPage = lazy(() => import('./components/website/PurchaseSuccessPage').then((m) => ({ default: m.PurchaseSuccessPage })));
+const MyPurchasedGamesPage = lazy(() => import('./components/website/MyPurchasedGamesPage').then((m) => ({ default: m.MyPurchasedGamesPage })));
+const DownloadInstructionsPage = lazy(() => import('./components/website/DownloadInstructionsPage').then((m) => ({ default: m.DownloadInstructionsPage })));
+const ParentInfoPage = lazy(() => import('./components/website/ParentInfoPage').then((m) => ({ default: m.ParentInfoPage })));
+const PrivacyPolicyPage = lazy(() => import('./components/website/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage })));
+const ContactSupportPage = lazy(() => import('./components/website/ContactSupportPage').then((m) => ({ default: m.ContactSupportPage })));
+const StorePage = lazy(() => import('./components/website/StorePage').then((m) => ({ default: m.StorePage })));
+const BlogIndexPage = lazy(() => import('./components/website/BlogIndexPage').then((m) => ({ default: m.BlogIndexPage })));
+const BlogPostPage = lazy(() => import('./components/website/BlogPostPage').then((m) => ({ default: m.BlogPostPage })));
+const AboutPage = lazy(() => import('./components/website/AboutPage').then((m) => ({ default: m.AboutPage })));
+const ProductDetailPage = lazy(() => import('./components/website/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })));
+const StoreCartDrawer = lazy(() => import('./components/website/StoreCartDrawer').then((m) => ({ default: m.StoreCartDrawer })));
+const StoreProductManagerModal = lazy(() => import('./components/website/StoreProductManagerModal').then((m) => ({ default: m.StoreProductManagerModal })));
 import { findBlogPostBySlug, getAllBlogPosts, BlogPostRecord } from './data/blogData';
-import { AboutPage } from './components/website/AboutPage';
-import { ProductDetailPage } from './components/website/ProductDetailPage';
-import { StoreCartDrawer } from './components/website/StoreCartDrawer';
-import { StoreProductManagerModal } from './components/website/StoreProductManagerModal';
 import {
   StoreProduct,
   getStoreProducts,
@@ -288,7 +292,7 @@ export default function App() {
           window.history.pushState({ route: targetRoute, param: resolvedParam }, '', targetPath);
         } catch {}
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   };
 
@@ -298,6 +302,9 @@ export default function App() {
       const parsed = parseInitialLocation();
       setSelectedWorldId(parsed.worldId);
       setSelectedProductSlug(parsed.productSlug);
+      if (parsed.selectedBlogPostSlug) {
+        setSelectedBlogPostSlug(parsed.selectedBlogPostSlug);
+      }
       setRoute(parsed.route);
       setIsLicenseModalOpen(parsed.openUnlockModal);
     };
@@ -595,43 +602,44 @@ export default function App() {
           isStandalone={isStandalone}
           isDemoMode={isDemoMode}
         >
-          {route === 'world_map' && (
-            <WorldMap
-              activeProfileId={activeProfile.id}
-              onSelectWorld={(wId) => {
-                setSelectedWorldId(wId);
-                setRoute('world_detail_game');
-              }}
-              onOpenDirectory={() => {
-                if (!licenseService.isUnlocked()) {
-                  setIsDemoLimitOpen(true);
-                } else {
-                  setIsDirectoryOpen(true);
-                }
-              }}
-              onOpenStickerBook={() => {
-                if (!licenseService.isUnlocked()) {
-                  setIsDemoLimitOpen(true);
-                } else {
-                  setIsStickerBookOpen(true);
-                }
-              }}
-            />
-          )}
+          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center font-fun font-bold text-sm text-sky-700">Loading Wonder World...</div>}>
+            {route === 'world_map' && (
+              <WorldMap
+                activeProfileId={activeProfile.id}
+                onSelectWorld={(wId) => {
+                  setSelectedWorldId(wId);
+                  setRoute('world_detail_game');
+                }}
+                onOpenDirectory={() => {
+                  if (!licenseService.isUnlocked()) {
+                    setIsDemoLimitOpen(true);
+                  } else {
+                    setIsDirectoryOpen(true);
+                  }
+                }}
+                onOpenStickerBook={() => {
+                  if (!licenseService.isUnlocked()) {
+                    setIsDemoLimitOpen(true);
+                  } else {
+                    setIsStickerBookOpen(true);
+                  }
+                }}
+              />
+            )}
 
-          {route === 'world_detail_game' && (
-            <WorldDetailView
-              worldId={selectedWorldId}
-              activeProfileId={activeProfile.id}
-              onBackToMap={() => handleBackAction(true)}
-              onLaunchGameLevel={(gameId, level) => handleLaunchGame(gameId, level)}
-              isDemoMode={isDemoMode}
-              onShowDemoLimit={() => setIsDemoLimitOpen(true)}
-            />
-          )}
+            {route === 'world_detail_game' && (
+              <WorldDetailView
+                worldId={selectedWorldId}
+                activeProfileId={activeProfile.id}
+                onBackToMap={() => handleBackAction(true)}
+                onLaunchGameLevel={(gameId, level) => handleLaunchGame(gameId, level)}
+                isDemoMode={isDemoMode}
+                onShowDemoLimit={() => setIsDemoLimitOpen(true)}
+              />
+            )}
 
-          {route === 'game' && (
-            <div className="w-full h-full">
+            {route === 'game' && (
+              <div className="w-full h-full">
               {activeGameId === 'game_dino_addition' && (
                 <DinoAdditionGame
                   key={`dino_${selectedGameLevel}`}
@@ -770,8 +778,9 @@ export default function App() {
                   isDemoMode={isDemoMode}
                 />
               )}
-            </div>
-          )}
+              </div>
+            )}
+          </Suspense>
         </DeviceFrameWrapper>
       ) : (
         <div className={`min-h-screen flex flex-col ${activeRoomTheme.pageBgClass} text-slate-900 transition-colors duration-300`}>
@@ -784,6 +793,7 @@ export default function App() {
           />
 
           <main className="flex-1">
+            <Suspense fallback={<div className="min-h-[55vh] flex items-center justify-center font-fun font-bold text-sm text-sky-700">Loading page...</div>}>
             {route === 'home' && (
               <HomePage
                 onNavigate={(r, wId) => navigateTo(r as AppRoute, wId)}
@@ -943,6 +953,7 @@ export default function App() {
                 }}
               />
             )}
+            </Suspense>
           </main>
 
           <Footer onNavigate={(r, slug) => navigateTo(r as AppRoute, slug)} />
@@ -976,46 +987,56 @@ export default function App() {
         onCancel={() => setIsParentGateOpen(false)}
       />
 
-      <ParentDashboard
-        isOpen={isParentDashboardOpen}
-        onClose={() => setIsParentDashboardOpen(false)}
-        onProfileSwitched={refreshActiveProfile}
-        onOpenInstallModal={() => setIsInstallModalOpen(true)}
-        onNativeInstall={promptInstall}
-        canNativeInstall={canInstallPrompt}
-      />
+      <Suspense fallback={null}>
+        {isParentDashboardOpen && (
+          <ParentDashboard
+            isOpen={isParentDashboardOpen}
+            onClose={() => setIsParentDashboardOpen(false)}
+            onProfileSwitched={refreshActiveProfile}
+            onOpenInstallModal={() => setIsInstallModalOpen(true)}
+            onNativeInstall={promptInstall}
+            canNativeInstall={canInstallPrompt}
+          />
+        )}
 
-      <GameDirectoryModal
-        isOpen={isDirectoryOpen}
-        onClose={() => setIsDirectoryOpen(false)}
-        onLaunchGame={handleLaunchGame}
-        isDemoMode={isDemoMode}
-      />
+        {isDirectoryOpen && (
+          <GameDirectoryModal
+            isOpen={isDirectoryOpen}
+            onClose={() => setIsDirectoryOpen(false)}
+            onLaunchGame={handleLaunchGame}
+            isDemoMode={isDemoMode}
+          />
+        )}
 
-      <StickerBookModal
-        isOpen={isStickerBookOpen}
-        activeProfileId={activeProfile.id}
-        onClose={() => setIsStickerBookOpen(false)}
-      />
+        {isStickerBookOpen && (
+          <StickerBookModal
+            isOpen={isStickerBookOpen}
+            activeProfileId={activeProfile.id}
+            onClose={() => setIsStickerBookOpen(false)}
+          />
+        )}
 
-      <PWAInstallModal
-        isOpen={isInstallModalOpen || showIOSInstructions}
-        onClose={() => {
-          setIsInstallModalOpen(false);
-          closeIOSInstructions();
-        }}
-        onNativeInstall={promptInstall}
-        canInstallNative={canInstallPrompt}
-        isIOS={isIOS}
-        isAndroid={isAndroid}
-        isStandalone={isStandalone}
-        isUnlocked={!isDemoMode}
-        onOpenLicenseModal={() => {
-          setIsInstallModalOpen(false);
-          closeIOSInstructions();
-          setIsLicenseModalOpen(true);
-        }}
-      />
+        {(isInstallModalOpen || showIOSInstructions) && (
+          <PWAInstallModal
+            isOpen={isInstallModalOpen || showIOSInstructions}
+            onClose={() => {
+              setIsInstallModalOpen(false);
+              closeIOSInstructions();
+            }}
+            onNativeInstall={promptInstall}
+            canInstallNative={canInstallPrompt}
+            isIOS={isIOS}
+            isAndroid={isAndroid}
+            isStandalone={isStandalone}
+            isUnlocked={!isDemoMode}
+            onOpenLicenseModal={() => {
+              setIsInstallModalOpen(false);
+              closeIOSInstructions();
+              setIsLicenseModalOpen(true);
+            }}
+          />
+        )}
+      </Suspense>
 
       <LicenseVerificationModal
         isOpen={isLicenseModalOpen}
@@ -1050,27 +1071,33 @@ export default function App() {
         }}
       />
 
-      <StoreCartDrawer
-        isOpen={isBagOpen}
-        onClose={() => setIsBagOpen(false)}
-        items={bagItems}
-        onRemoveItem={handleRemoveBagItem}
-        onClearBag={handleClearBag}
-        onViewProduct={(slug) => {
-          setIsBagOpen(false);
-          handleViewStoreProduct(slug);
-        }}
-      />
+      <Suspense fallback={null}>
+        {isBagOpen && (
+          <StoreCartDrawer
+            isOpen={isBagOpen}
+            onClose={() => setIsBagOpen(false)}
+            items={bagItems}
+            onRemoveItem={handleRemoveBagItem}
+            onClearBag={handleClearBag}
+            onViewProduct={(slug) => {
+              setIsBagOpen(false);
+              handleViewStoreProduct(slug);
+            }}
+          />
+        )}
 
-      <StoreProductManagerModal
-        isOpen={isStoreManagerOpen}
-        onClose={() => setIsStoreManagerOpen(false)}
-        products={storeProducts}
-        onSaveProduct={handleSaveStoreProduct}
-        onToggleStatus={handleToggleStoreProductStatus}
-        onDeleteProduct={handleDeleteStoreProduct}
-        onResetDefaults={handleResetStoreDefaults}
-      />
+        {isStoreManagerOpen && (
+          <StoreProductManagerModal
+            isOpen={isStoreManagerOpen}
+            onClose={() => setIsStoreManagerOpen(false)}
+            products={storeProducts}
+            onSaveProduct={handleSaveStoreProduct}
+            onToggleStatus={handleToggleStoreProductStatus}
+            onDeleteProduct={handleDeleteStoreProduct}
+            onResetDefaults={handleResetStoreDefaults}
+          />
+        )}
+      </Suspense>
     </WorldThemeProvider>
   );
 }
