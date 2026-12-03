@@ -1249,9 +1249,9 @@ test('Suite 24: Portrait phone 3D framing, mobile layout & 14 preschool/ages 3-5
   assert.ok(simSrc.includes('h-[420px] sm:h-[540px]'), 'WonderWorld3DSimulator must use phone-friendly canvas height');
   assert.ok(simSrc.includes('Orbit On'), 'WonderWorld3DSimulator must use compact phone control labels');
 
-  // 2. All 14 blog posts + early learners / preschool / kids aged 3-5 SEO coverage
+  // 2. All 18 blog posts + early learners / preschool / kids aged 3-5 SEO coverage
   const blogIds = [...blogDataSrc.matchAll(/id:\s*'(blog_\d+)'/g)].map((m) => m[1]);
-  assert.equal(new Set(blogIds).size, 14, `Expected 14 blog articles in blogData.ts, found ${new Set(blogIds).size}`);
+  assert.equal(new Set(blogIds).size, 18, `Expected 18 blog articles in blogData.ts, found ${new Set(blogIds).size}`);
   assert.ok(blogDataSrc.includes('wonder_world_kids_blog_posts_v2'), 'blogData.ts must merge new articles cleanly via v2 key');
   assert.ok(blogDataSrc.includes('early learners') && blogDataSrc.includes('kids aged 3–5') && blogDataSrc.includes('preschool'), 'blogData.ts must target early learners, preschool, and kids aged 3-5');
 
@@ -1462,12 +1462,148 @@ test('Suite 27: Smooth 360 controls, 6 NPC friends/sweetheart, vehicles & in-wor
   assert.ok(!simSrc.includes('backdrop-blur') && !simSrc.includes('animate-pulse'), 'WonderWorld3DSimulator must preserve crisp non-blurred, non-pulsing overlays');
 });
 
+// =========================================================================
+// SUITE 28: 18 BLOGS, 3D ARCHIPELAGO RADAR/PATHFINDING & KIDS STORE UI
+// =========================================================================
+test('Suite 28: 18 early-learning blogs, 3D archipelago bridge pathfinding & radar, and refined kids store UI', () => {
+  const blogDataSrc = fs.readFileSync(path.resolve('src/data/blogData.ts'), 'utf8');
+  const blogIndexSrc = fs.readFileSync(path.resolve('src/components/website/BlogIndexPage.tsx'), 'utf8');
+  const blogPostSrc = fs.readFileSync(path.resolve('src/components/website/BlogPostPage.tsx'), 'utf8');
+  const sitemapXml = fs.readFileSync(path.resolve('public/sitemap.xml'), 'utf8');
+  const llmsTxt = fs.readFileSync(path.resolve('public/llms.txt'), 'utf8');
+  const llmsFullTxt = fs.readFileSync(path.resolve('public/llms-full.txt'), 'utf8');
 
+  const buildersSrc = fs.readFileSync(path.resolve('src/engine/wonderIslandBuilders.ts'), 'utf8');
+  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const simSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
 
+  const storeSectionSrc = fs.readFileSync(path.resolve('src/components/website/StoreSection.tsx'), 'utf8');
+  const storePageSrc = fs.readFileSync(path.resolve('src/components/website/StorePage.tsx'), 'utf8');
+  const pdpSrc = fs.readFileSync(path.resolve('src/components/website/ProductDetailPage.tsx'), 'utf8');
+  const drawerSrc = fs.readFileSync(path.resolve('src/components/website/StoreCartDrawer.tsx'), 'utf8');
+  const navbarSrc = fs.readFileSync(path.resolve('src/components/website/Navbar.tsx'), 'utf8');
 
+  // 1. 4 new blog articles + SEO sitemaps & LLMs manifests synced
+  const addedBlogSlugs = [
+    'phonics-and-early-reading-activities-for-kids-ages-3-6',
+    'how-colouring-books-build-fine-motor-skills-for-preschoolers',
+    'mental-math-and-number-sense-games-for-kids-ages-4-8',
+    'how-3d-open-world-play-sparks-spatial-thinking-and-curiosity',
+  ];
+  for (const slug of addedBlogSlugs) {
+    assert.ok(blogDataSrc.includes(slug), `blogData.ts must include ${slug}`);
+    assert.ok(sitemapXml.includes(`/blog/${slug}`), `sitemap.xml must include /blog/${slug}`);
+    assert.ok(llmsTxt.includes(`/blog/${slug}`), `llms.txt must include /blog/${slug}`);
+    assert.ok(llmsFullTxt.includes(`/blog/${slug}`), `llms-full.txt must include /blog/${slug}`);
+  }
+  assert.ok(blogDataSrc.includes('wonder_world_kids_blog_posts_v2') && blogDataSrc.includes('missingBuiltIns'), 'blogData.ts must merge newly added built-in blog posts seamlessly');
+  assert.ok(blogIndexSrc.includes('post.readTime') && blogPostSrc.includes('post.category'), 'Blog views must preserve unboxed typography metadata');
 
+  // 2. 3D archipelago builders, bridge graph shortest-path, star finder & radar mini-map
+  for (const sym of ['buildSkyHotAirBalloon', 'buildLagoonSailboat', 'buildHubDirectionSignpost']) {
+    assert.ok(buildersSrc.includes(`export function ${sym}`), `wonderIslandBuilders.ts must export ${sym}`);
+  }
+  for (const sym of [
+    'computeShortestNodeHopPath',
+    'routeAlongArchipelago',
+    'navigateToNearestStar',
+    'setExploreCameraStyle',
+    'cancelNavigation',
+    'onMinimapUpdate',
+    'fireflyInstanced',
+  ]) {
+    assert.ok(sceneSrc.includes(sym), `wonderWorld3DScene.ts must implement ${sym}`);
+  }
+  assert.ok(simSrc.includes('Island Radar') && simSrc.includes('Next Star') && simSrc.includes('Fast Hop'), 'WonderWorld3DSimulator must display Island Radar mini-map, Next Star compass, and Fast Hop controls');
+  assert.ok(!simSrc.includes('backdrop-blur') && !simSrc.includes('animate-pulse'), 'WonderWorld3DSimulator must never include backdrop-blur or animate-pulse over WebGL canvas');
 
+  // 3. Kids learning online storefront UI & sticky mobile navbar polish
+  assert.ok(navbarSrc.includes('h-12 sm:h-16'), 'Navbar must maintain compact mobile sticky header height');
+  assert.ok(storeSectionSrc.includes('Saved Bag ({bagIds.length})'), 'StoreSection must keep Saved Bag inline counter clean');
+  assert.ok(storePageSrc.includes('8 Learning Products') && storePageSrc.includes('300 DPI Printables'), 'StorePage must display parent highlights bar');
+  assert.ok(pdpSrc.includes('lg:sticky lg:top-24') && pdpSrc.includes('Recommended Age'), 'ProductDetailPage must include sticky gallery column and Quick Learning Spec Matrix');
+  assert.ok(drawerSrc.includes('Browse Kids Store'), 'StoreCartDrawer empty state must guide visitors directly back to catalog');
+});
 
+// =========================================================================
+// SUITE 29: EXPRESSIVE CHARACTERS, PER-ISLAND SHOPS, CUSTOM ISLAND & DATE MODE
+// =========================================================================
+test('Suite 29: Expressive characters, Vehicle Garage, all-island shops/keepers, House/My Shop/My Island, and Bella Date mode', async () => {
+  const esbuild = await import('esbuild');
+  const sandboxSrc = fs.readFileSync(path.resolve('src/data/bunnySandboxState.ts'), 'utf8');
+  const buildersSrc = fs.readFileSync(path.resolve('src/engine/wonderIslandBuilders.ts'), 'utf8');
+  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const simSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
+
+  const transformed = esbuild.transformSync(sandboxSrc, { loader: 'ts', format: 'esm' });
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(transformed.code).toString('base64')}`;
+
+  const memStore = new Map();
+  const prevLS = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+    setItem: (k, v) => memStore.set(k, String(v)),
+    removeItem: (k) => memStore.delete(k),
+    clear: () => memStore.clear(),
+  };
+
+  try {
+    const mod = await import(moduleUrl);
+    assert.equal(mod.ISLAND_SHOPKEEPERS.length, 6, 'All 6 islands (Hub + 5 learning worlds) must have unique shopkeepers');
+    for (const wId of ['overview', 'world_math', 'world_phonics', 'world_geography', 'world_science', 'world_logic']) {
+      assert.ok(mod.ISLAND_SHOPKEEPERS.some((k) => k.worldId === wId), `Island ${wId} must host an interactive shopkeeper`);
+    }
+    assert.equal(mod.DATE_SPOTS.length, 5, 'Must define 5 scenic Bella Bunny date spots');
+    assert.ok(mod.ALL_CREATION_CATALOG.some((c) => c.type === 'my_shop'), 'Creation catalog must include My Shop');
+    assert.ok(mod.ALL_CREATION_CATALOG.some((c) => c.type === 'custom_island'), 'Creation catalog must include Custom Island');
+    assert.ok(mod.ISLAND_SHOP_SPECIALS.length >= 4, 'Island shop specials must include themed island items');
+
+    const defaults = mod.loadBunnySandboxState();
+    mod.saveBunnySandboxState({
+      ...defaults,
+      playerShopName: 'Sunny Bunny Bakery',
+      shopIncomeEarned: 45,
+      dateCount: 3,
+      activeDateSpotId: 'date_starlight',
+      creations: [
+        ...defaults.creations,
+        { id: 'test_island_1', type: 'custom_island', x: 5.5, y: -0.05, z: -13.5, rotationY: 0, worldId: 'overview', createdAt: 1700000002000 },
+        { id: 'test_shop_1', type: 'my_shop', x: 5.5, y: 0.78, z: -13.5, rotationY: 0.2, worldId: 'overview', createdAt: 1700000003000 },
+      ],
+    });
+    const reloaded = mod.loadBunnySandboxState();
+    assert.equal(reloaded.playerShopName, 'Sunny Bunny Bakery', 'Custom player shop name must persist');
+    assert.equal(reloaded.shopIncomeEarned, 45, 'Shop coin income must persist');
+    assert.equal(reloaded.dateCount, 3, 'Bella Date count must persist');
+    assert.ok(reloaded.creations.some((c) => c.type === 'custom_island'), 'Player-built custom island must persist');
+    assert.ok(reloaded.creations.some((c) => c.type === 'my_shop'), 'Player-built My Shop must persist');
+  } finally {
+    globalThis.localStorage = prevLS;
+  }
+
+  // Expressive 3D eye details + shopkeepers + custom island/shop builders
+  assert.ok(buildersSrc.includes('addClearEyes') && buildersSrc.includes('catchMat'), 'wonderIslandBuilders.ts must render crisp sclera + pupil + catchlight eyes for world NPCs');
+  assert.ok(buildersSrc.includes('export function buildIslandShopBooth') && buildersSrc.includes('export function buildShopkeeperRig'), 'wonderIslandBuilders.ts must build themed island shop booths and shopkeepers');
+  assert.ok(buildersSrc.includes("type === 'my_shop'") && buildersSrc.includes("type === 'custom_island'"), 'wonderIslandBuilders.ts must build player-owned My Shop and Custom Island meshes');
+
+  // Open-world scene navigation, dynamic custom island elevation & Bella Date Mode
+  for (const sym of [
+    'getDynamicTerrainHeightAt',
+    'talkToShopkeeper',
+    'setDateMode',
+    'navigateToDateSpot',
+    'shopEntries',
+    'dateModeActive',
+    'nearShopkeeperId',
+  ]) {
+    assert.ok(sceneSrc.includes(sym), `wonderWorld3DScene.ts must implement ${sym}`);
+  }
+
+  // UI HUD panels for Vehicles, Per-Island Shops & Keepers, House/Shop/Island builder & Date Planner
+  assert.ok(simSrc.includes("'vehicles'") && simSrc.includes("'keeper'") && simSrc.includes("'date'"), 'WonderWorld3DSimulator must expose Vehicles, Shopkeeper, and Bella Date HUD panels');
+  assert.ok(simSrc.includes('ALL_CREATION_CATALOG') && simSrc.includes('Collect My Shop'), 'WonderWorld3DSimulator must expose extended property builder and My Shop coin collection');
+  assert.ok(!simSrc.includes('backdrop-blur') && !simSrc.includes('animate-pulse'), 'WonderWorld3DSimulator must keep overlays sharp without backdrop-blur or animate-pulse');
+});
 
 
 

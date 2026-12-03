@@ -42,6 +42,7 @@ import {
   Trash2,
   Grid3x3,
   Check,
+  Eye,
 } from 'lucide-react';
 import { WORLDS, MINI_GAMES_MATRIX } from '../../data/gameMatrix';
 import {
@@ -51,7 +52,7 @@ import {
   getSavedRoomColourId,
 } from '../../data/roomThemes';
 import {
-  BUNNY_CREATION_CATALOG,
+  ALL_CREATION_CATALOG,
   BUNNY_NPCS,
   BUNNY_SHOP_CATALOG,
   BunnyCreationType,
@@ -59,15 +60,22 @@ import {
   BunnySandboxSaveState,
   BunnyShopItem,
   BunnyVehicleType,
+  DATE_SPOTS,
+  DateSpotId,
   getFriendshipTierLabel,
+  ISLAND_SHOP_SPECIALS,
+  ISLAND_SHOPKEEPERS,
   loadBunnySandboxState,
   PlacedBunnyCreation,
   saveBunnySandboxState,
+  ShopkeeperId,
   WorldTimeOfDay,
 } from '../../data/bunnySandboxState';
 import {
   BuildPreviewStatus,
+  ExploreCameraStyle,
   FloatingWorldAnchor,
+  MinimapTelemetry,
   mountWonderWorld3DSimulator,
   ProximityDiscovery,
   SimulatorAgeBand,
@@ -83,7 +91,7 @@ interface WonderWorld3DSimulatorProps {
   onLaunchDemoGame?: (gameId: string) => void;
 }
 
-type ActiveHudPanel = 'none' | 'build' | 'npc' | 'shop' | 'friends';
+type ActiveHudPanel = 'none' | 'build' | 'npc' | 'shop' | 'friends' | 'vehicles' | 'keeper' | 'date';
 
 const WORLD_SIM_OPTIONS: Array<{
   id: SimulatorFocusId;
@@ -96,6 +104,33 @@ const WORLD_SIM_OPTIONS: Array<{
   { id: 'world_geography', shortLabel: 'Geography', accentHex: '#F59E0B' },
   { id: 'world_science', shortLabel: 'Science', accentHex: '#EC4899' },
   { id: 'world_logic', shortLabel: 'Logic', accentHex: '#8B5CF6' },
+];
+
+const MINIMAP_NODES: Array<{
+  id: SimulatorFocusId;
+  x: number;
+  z: number;
+  label: string;
+  color: string;
+}> = [
+  { id: 'overview', x: 0, z: 0, label: 'Hub', color: '#0F294A' },
+  { id: 'world_math', x: -10.5, z: 5.2, label: 'Math', color: '#3B82F6' },
+  { id: 'world_phonics', x: -6.8, z: -7.8, label: 'Phonics', color: '#10B981' },
+  { id: 'world_geography', x: 0, z: -11.8, label: 'Geo', color: '#F59E0B' },
+  { id: 'world_science', x: 6.8, z: -7.8, label: 'Science', color: '#EC4899' },
+  { id: 'world_logic', x: 10.5, z: 5.2, label: 'Logic', color: '#8B5CF6' },
+];
+
+const MINIMAP_LINKS: Array<[[number, number], [number, number]]> = [
+  [[0, 0], [-10.5, 5.2]],
+  [[0, 0], [-6.8, -7.8]],
+  [[0, 0], [0, -11.8]],
+  [[0, 0], [6.8, -7.8]],
+  [[0, 0], [10.5, 5.2]],
+  [[-10.5, 5.2], [-6.8, -7.8]],
+  [[-6.8, -7.8], [0, -11.8]],
+  [[0, -11.8], [6.8, -7.8]],
+  [[6.8, -7.8], [10.5, 5.2]],
 ];
 
 const AGE_SIM_DETAILS: Record<
@@ -235,6 +270,12 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [activePanel, setActivePanel] = useState<ActiveHudPanel>('none');
   const [activeNpcId, setActiveNpcId] = useState<BunnyNpcId>('npc_bella');
+  const [activeShopWorldId, setActiveShopWorldId] = useState<SimulatorFocusId>('overview');
+  const [activeKeeperId, setActiveKeeperId] = useState<ShopkeeperId>('keeper_hub');
+  const [keeperDialogueStep, setKeeperDialogueStep] = useState<number>(0);
+  const [isOnDate, setIsOnDate] = useState<boolean>(false);
+  const [activeDateSpotId, setActiveDateSpotId] = useState<DateSpotId | null>(null);
+  const [arrivedDateSpotId, setArrivedDateSpotId] = useState<DateSpotId | null>(null);
   const [dialogueStep, setDialogueStep] = useState<number>(0);
   const [selectedCreationType, setSelectedCreationType] = useState<BunnyCreationType>('cottage');
   const [dockCollapsed, setDockCollapsed] = useState(false);
@@ -246,6 +287,10 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
   const [statusNote, setStatusNote] = useState<string | null>(null);
   const [buildSnap, setBuildSnap] = useState(true);
   const [removeMode, setRemoveMode] = useState(false);
+  const [cameraStyle, setCameraStyle] = useState<ExploreCameraStyle>('close');
+  const [showMinimap, setShowMinimap] = useState(true);
+  const [minimap, setMinimap] = useState<MinimapTelemetry | null>(null);
+  const [navigatingLabel, setNavigatingLabel] = useState<string | null>(null);
   const [buildStatus, setBuildStatus] = useState<BuildPreviewStatus>({
     valid: true,
     reason: 'Ready to build here',
@@ -271,9 +316,37 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
     [proximity?.nearNpcId]
   );
 
+  const nearbyKeeperMeta = useMemo(
+    () =>
+      proximity?.nearShopkeeperId
+        ? ISLAND_SHOPKEEPERS.find((k) => k.id === proximity.nearShopkeeperId) || null
+        : null,
+    [proximity?.nearShopkeeperId]
+  );
+
   const activeNpcMeta = useMemo(
     () => BUNNY_NPCS.find((n) => n.id === activeNpcId) || BUNNY_NPCS[0],
     [activeNpcId]
+  );
+
+  const activeKeeperMeta = useMemo(
+    () => ISLAND_SHOPKEEPERS.find((k) => k.id === activeKeeperId) || ISLAND_SHOPKEEPERS[0],
+    [activeKeeperId]
+  );
+
+  const activeShopMeta = useMemo(
+    () => ISLAND_SHOPKEEPERS.find((k) => k.worldId === activeShopWorldId) || ISLAND_SHOPKEEPERS[0],
+    [activeShopWorldId]
+  );
+
+  const playerOwnedShopCount = useMemo(
+    () => sandboxState.creations.filter((c) => c.type === 'my_shop').length,
+    [sandboxState.creations]
+  );
+
+  const playerOwnedIslandCount = useMemo(
+    () => sandboxState.creations.filter((c) => c.type === 'custom_island').length,
+    [sandboxState.creations]
   );
 
   useEffect(() => {
@@ -345,6 +418,14 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
     setDialogueStep(0);
     setActivePanel('npc');
     controllerRef.current?.talkToNpc(npcId);
+  }, []);
+
+  const openShopkeeperDialogue = useCallback((keeperId: ShopkeeperId) => {
+    soundEngine.playPop();
+    setActiveKeeperId(keeperId);
+    setKeeperDialogueStep(0);
+    setActivePanel('keeper');
+    controllerRef.current?.talkToShopkeeper(keeperId);
   }, []);
 
   // Zero-re-render 60fps floating 3D anchor sync
@@ -438,11 +519,27 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
         onNpcTalkRequest: (npcId) => {
           openNpcDialogue(npcId);
         },
-        onShopOpenRequest: () => {
+        onShopkeeperTalkRequest: (keeperId) => {
+          openShopkeeperDialogue(keeperId);
+        },
+        onShopOpenRequest: (worldId) => {
           soundEngine.playPop();
+          setActiveShopWorldId(worldId || 'overview');
           setActivePanel('shop');
         },
+        onDateArrive: (spotId) => {
+          soundEngine.playVictory();
+          setArrivedDateSpotId(spotId);
+          const spot = DATE_SPOTS.find((d) => d.id === spotId);
+          showQuickNote(`Arrived with Bella at ${spot?.title || 'Date Spot'}!`);
+        },
         onSyncFloatingAnchors: handleSyncFloatingAnchors,
+        onMinimapUpdate: (telemetry) => {
+          setMinimap(telemetry);
+          if (!telemetry.isNavigating) {
+            setNavigatingLabel((prev) => (prev ? null : prev));
+          }
+        },
         onContextLost: () => {
           setWebglUnavailable(true);
         },
@@ -456,7 +553,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
       setWebglUnavailable(true);
       return undefined;
     }
-  }, [handleSyncFloatingAnchors, openNpcDialogue, showQuickNote]);
+  }, [handleSyncFloatingAnchors, openNpcDialogue, openShopkeeperDialogue, showQuickNote]);
 
   // Sync control updates without remounting WebGL
   useEffect(() => {
@@ -482,6 +579,10 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
   useEffect(() => {
     controllerRef.current?.setCompanionFollow(sandboxState.companionActive);
   }, [sandboxState.companionActive]);
+
+  useEffect(() => {
+    controllerRef.current?.setExploreCameraStyle(cameraStyle);
+  }, [cameraStyle]);
 
   useEffect(() => {
     if (isExploring && activePanel === 'build') {
@@ -515,13 +616,30 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
       soundEngine.playPop();
       setFocusId(id);
       if (isExploring) {
-        controllerRef.current?.diveIntoWorld(id);
+        const label =
+          WORLD_SIM_OPTIONS.find((w) => w.id === id)?.shortLabel || 'Island';
+        setNavigatingLabel(id === 'overview' ? 'Hub Home' : label);
+        controllerRef.current?.navigateToWorld(id);
       } else {
         controllerRef.current?.setFocusWorld(id);
       }
     },
     [isExploring]
   );
+
+  const handleFindNearestStar = useCallback(() => {
+    soundEngine.playPop();
+    if (starsCollected >= totalStars) {
+      controllerRef.current?.resetCollectibles();
+      showQuickNote('Fresh 15 golden stars spawned across all islands!');
+      return;
+    }
+    const found = controllerRef.current?.navigateToNearestStar();
+    if (found) {
+      setNavigatingLabel('Nearest Star');
+      showQuickNote('Guiding Wonder Bunny across bridges to the nearest star!');
+    }
+  }, [starsCollected, totalStars, showQuickNote]);
 
   const handleDiveWorld = useCallback(
     (targetId?: SimulatorFocusId) => {
@@ -530,6 +648,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
       setFocusId(destination);
       setIsExploring(true);
       setActivePanel('none');
+      setNavigatingLabel(null);
       controllerRef.current?.diveIntoWorld(destination);
     },
     [focusId]
@@ -541,6 +660,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
     setActivePanel('none');
     setRemoveMode(false);
     setProximity(null);
+    setNavigatingLabel(null);
     controllerRef.current?.setBuildTool(null);
     controllerRef.current?.setExploreMode(false);
   }, []);
@@ -552,6 +672,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
     setActivePanel('none');
     setRemoveMode(false);
     setProximity(null);
+    setNavigatingLabel(null);
     controllerRef.current?.setBuildTool(null);
     controllerRef.current?.setExploreMode(false);
   }, []);
@@ -576,10 +697,15 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
     }
     const placed = controllerRef.current?.placeCreationAtBunny(selectedCreationType);
     if (placed) {
-      const itemMeta = BUNNY_CREATION_CATALOG.find((c) => c.type === selectedCreationType);
+      const itemMeta = ALL_CREATION_CATALOG.find((c) => c.type === selectedCreationType);
       showQuickNote(`Built ${itemMeta?.shortName || 'Creation'}! (+1 Heart)`);
     } else {
-      showQuickNote(buildStatus.reason || 'Drive or walk onto clear island land to build!');
+      showQuickNote(
+        buildStatus.reason ||
+          (selectedCreationType === 'custom_island'
+            ? 'Move near open blue lagoon water away from bridges to create My Island!'
+            : 'Drive or walk onto clear island land to build!')
+      );
     }
   }, [isExploring, removeMode, selectedCreationType, buildStatus.reason, showQuickNote]);
 
@@ -713,6 +839,12 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
     soundEngine.playVictory();
     setSandboxState((prev) => {
       const next = !prev.companionActive;
+      if (!next) {
+        setIsOnDate(false);
+        setActiveDateSpotId(null);
+        setArrivedDateSpotId(null);
+        controllerRef.current?.setDateMode(false);
+      }
       showQuickNote(
         next
           ? prev.activeVehicle === 'car'
@@ -723,6 +855,93 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
       return { ...prev, companionActive: next };
     });
   }, [showQuickNote]);
+
+  const handleStartBellaDate = useCallback(
+    (spotId: DateSpotId, vehicleChoice?: BunnyVehicleType) => {
+      soundEngine.playVictory();
+      const spot = DATE_SPOTS.find((d) => d.id === spotId) || DATE_SPOTS[0];
+      if (vehicleChoice) {
+        setSandboxState((prev) => ({
+          ...prev,
+          activeVehicle: vehicleChoice,
+          companionActive: true,
+        }));
+      } else {
+        setSandboxState((prev) => ({ ...prev, companionActive: true }));
+      }
+      setIsOnDate(true);
+      setActiveDateSpotId(spot.id);
+      setArrivedDateSpotId(null);
+      setActivePanel('none');
+      setNavigatingLabel(`Date: ${spot.title}`);
+      controllerRef.current?.setDateMode(true);
+      controllerRef.current?.navigateToDateSpot(spot.id);
+      showQuickNote(`Heading on a date with Bella to ${spot.title}!`);
+    },
+    [showQuickNote]
+  );
+
+  const handleCompleteDateActivity = useCallback(() => {
+    const spot = DATE_SPOTS.find((d) => d.id === (arrivedDateSpotId || activeDateSpotId)) || DATE_SPOTS[0];
+    soundEngine.playVictory();
+    setSandboxState((prev) => ({
+      ...prev,
+      cozyHearts: Math.min(999, prev.cozyHearts + 3),
+      wonderCoins: prev.wonderCoins + 25,
+      dateCount: (prev.dateCount || 0) + 1,
+      friendHearts: {
+        ...prev.friendHearts,
+        npc_bella: (prev.friendHearts.npc_bella || 3) + 3,
+      },
+    }));
+    setArrivedDateSpotId(null);
+    showQuickNote(`Date Memory #${(sandboxState.dateCount || 0) + 1} with Bella at ${spot.title}! (+3 Hearts, +25 Coins)`);
+  }, [activeDateSpotId, arrivedDateSpotId, sandboxState.dateCount, showQuickNote]);
+
+  const handleCollectMyShopIncome = useCallback(() => {
+    if (playerOwnedShopCount === 0) {
+      showQuickNote('Build "My Shop" from Village Builder first to earn shop coins!');
+      return;
+    }
+    const bonus = 20 * playerOwnedShopCount;
+    soundEngine.playVictory();
+    setSandboxState((prev) => ({
+      ...prev,
+      wonderCoins: prev.wonderCoins + bonus,
+      shopIncomeEarned: (prev.shopIncomeEarned || 0) + bonus,
+    }));
+    showQuickNote(`Collected +${bonus} Wonder Coins from ${sandboxState.playerShopName || 'My Shop'}!`);
+  }, [playerOwnedShopCount, sandboxState.playerShopName, showQuickNote]);
+
+  const handleKeeperChatCycle = useCallback(() => {
+    soundEngine.playPop();
+    setKeeperDialogueStep((prev) => prev + 1);
+    setSandboxState((prev) => ({
+      ...prev,
+      wonderCoins: prev.wonderCoins + 5,
+      interactionsCount: prev.interactionsCount + 1,
+    }));
+    showQuickNote(`Talked to shopkeeper ${activeKeeperMeta.name}! (+5 Coins)`);
+  }, [activeKeeperMeta.name, showQuickNote]);
+
+  const handleGiveKeeperGift = useCallback(() => {
+    if (sandboxState.flowerGifts <= 0) {
+      showQuickNote('Pick Rainbow Flowers or grab blossoms in the shop first!');
+      return;
+    }
+    soundEngine.playVictory();
+    setKeeperDialogueStep(-1);
+    setSandboxState((prev) => ({
+      ...prev,
+      flowerGifts: prev.flowerGifts - 1,
+      cozyHearts: Math.min(999, prev.cozyHearts + 2),
+      friendHearts: {
+        ...prev.friendHearts,
+        [activeKeeperMeta.id]: (prev.friendHearts[activeKeeperMeta.id] || 1) + 2,
+      },
+    }));
+    showQuickNote(`${activeKeeperMeta.name} loved your Blossom Gift! (+2 Hearts)`);
+  }, [activeKeeperMeta.id, activeKeeperMeta.name, sandboxState.flowerGifts, showQuickNote]);
 
   const hoveredWorld = useMemo(
     () => WORLDS.find((w) => w.id === hoveredId) || null,
@@ -748,12 +967,20 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
         run: () => openNpcDialogue(nearbyNpcMeta.id),
       };
     }
+    if (nearbyKeeperMeta) {
+      return {
+        label: `Talk: ${nearbyKeeperMeta.name.split(' ')[0]}`,
+        tone: 'bg-amber-600 hover:bg-amber-700 text-white border-amber-700',
+        run: () => openShopkeeperDialogue(nearbyKeeperMeta.id),
+      };
+    }
     if (proximity?.nearShop) {
       return {
         label: 'Open Shop',
         tone: 'bg-amber-500 hover:bg-amber-600 text-white border-amber-600',
         run: () => {
           soundEngine.playPop();
+          setActiveShopWorldId(proximity.nearShopWorldId || focusId || 'overview');
           setActivePanel('shop');
         },
       };
@@ -768,6 +995,13 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
           if (onLaunchDemoGame) onLaunchDemoGame(featuredGame.id);
           else onNavigate('demo');
         },
+      };
+    }
+    if (proximity?.nearCreationType === 'my_shop') {
+      return {
+        label: 'Collect Shop Coins',
+        tone: 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700',
+        run: () => controllerRef.current?.triggerBunnyAction('interact'),
       };
     }
     if (proximity?.nearCreationType === 'cottage') {
@@ -813,15 +1047,19 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
   }, [
     featuredGame.id,
     featuredGame.title,
+    focusId,
     isFullscreen,
+    nearbyKeeperMeta,
     nearbyNpcMeta,
     onLaunchDemoGame,
     onNavigate,
     openNpcDialogue,
+    openShopkeeperDialogue,
     proximity?.gameId,
     proximity?.nearCreationType,
     proximity?.nearPortal,
     proximity?.nearShop,
+    proximity?.nearShopWorldId,
   ]);
 
   const activeNpcSpeech = useMemo(() => {
@@ -830,6 +1068,13 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
     const pool = [...activeNpcMeta.greetings.slice(1), ...activeNpcMeta.storyReplies];
     return pool[(dialogueStep - 1) % pool.length] || activeNpcMeta.greetings[0];
   }, [activeNpcMeta, dialogueStep]);
+
+  const activeKeeperSpeech = useMemo(() => {
+    if (keeperDialogueStep === -1) return activeKeeperMeta.giftThanks;
+    if (keeperDialogueStep === 0) return activeKeeperMeta.greetings[0];
+    const pool = [...activeKeeperMeta.greetings.slice(1), ...activeKeeperMeta.tips];
+    return pool[(keeperDialogueStep - 1) % pool.length] || activeKeeperMeta.greetings[0];
+  }, [activeKeeperMeta, keeperDialogueStep]);
 
   const timeIcon =
     sandboxState.timeOfDay === 'sunset' ? (
@@ -884,21 +1129,41 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
           </button>
         ))}
 
-        <button
-          ref={(el) => {
-            anchorDomRefs.current['shop_hub'] = el;
-          }}
-          type="button"
-          style={{ display: 'none', top: 0, left: 0 }}
-          onClick={() => {
-            soundEngine.playPop();
-            setActivePanel('shop');
-          }}
-          className="pointer-events-auto absolute px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 border-2 border-white text-amber-950 font-fun font-black text-[11px] shadow-md items-center gap-1 cursor-pointer whitespace-nowrap"
-        >
-          <ShoppingBag className="w-3 h-3 shrink-0" />
-          <span>Shop</span>
-        </button>
+        {ISLAND_SHOPKEEPERS.map((keeper) => (
+          <button
+            key={`shop_${keeper.worldId}`}
+            ref={(el) => {
+              anchorDomRefs.current[`shop_${keeper.worldId}`] = el;
+            }}
+            type="button"
+            style={{ display: 'none', top: 0, left: 0 }}
+            onClick={() => {
+              soundEngine.playPop();
+              setActiveShopWorldId(keeper.worldId as SimulatorFocusId);
+              setActivePanel('shop');
+            }}
+            className="pointer-events-auto absolute px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 border-2 border-white text-amber-950 font-fun font-black text-[11px] shadow-md items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <ShoppingBag className="w-3 h-3 shrink-0" />
+            <span>{keeper.shopName.split(' ')[0]} Shop</span>
+          </button>
+        ))}
+
+        {ISLAND_SHOPKEEPERS.map((keeper) => (
+          <button
+            key={keeper.id}
+            ref={(el) => {
+              anchorDomRefs.current[keeper.id] = el;
+            }}
+            type="button"
+            style={{ display: 'none', top: 0, left: 0 }}
+            onClick={() => openShopkeeperDialogue(keeper.id)}
+            className="pointer-events-auto absolute px-2 py-0.5 rounded-xl bg-white/95 hover:bg-amber-50 border-2 border-amber-400 text-[#0F294A] font-fun font-black text-[10px] shadow-md items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <MessageCircle className="w-2.5 h-2.5 text-amber-600 shrink-0" />
+            <span>{keeper.name.split(' ')[0]}</span>
+          </button>
+        ))}
 
         {PORTAL_META.map((pm) => (
           <button
@@ -988,10 +1253,223 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
         </div>
       </div>
 
-      {/* Top-Right Ergonomic Toolbar (Friends, Shop, Build, Sky, Full Screen, Exit Game) */}
-      <div className="absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-20 flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end max-w-[215px] sm:max-w-none pointer-events-auto">
+      {/* Interactive Archipelago Radar Mini-Map (Explore Mode, Crisp Solid Surface) */}
+      {isExploring && showMinimap && minimap && (
+        <div
+          className="hidden sm:block absolute top-[88px] left-3.5 z-20 w-[166px] bg-white/95 border border-sky-200 rounded-2xl p-2 shadow-sm pointer-events-auto"
+          aria-label="Archipelago Navigation Mini-Map"
+        >
+          <div className="flex items-center justify-between gap-1 px-0.5 mb-1">
+            <span className="text-[10px] font-black font-fun text-[#0F294A] uppercase tracking-wider">
+              Island Radar
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowMinimap(false)}
+              aria-label="Hide Island Radar"
+              className="text-[10px] font-bold text-slate-500 hover:text-[#0F294A] cursor-pointer"
+            >
+              Hide
+            </button>
+          </div>
+          <svg
+            viewBox="-15 -16 30 26"
+            className="w-full h-[112px] rounded-xl bg-[#DDF2FF] border border-sky-200 overflow-visible"
+          >
+            {MINIMAP_LINKS.map(([a, b], idx) => (
+              <line
+                key={idx}
+                x1={a[0]}
+                y1={a[1]}
+                x2={b[0]}
+                y2={b[1]}
+                stroke="#FCD34D"
+                strokeWidth="0.9"
+                strokeLinecap="round"
+                opacity="0.8"
+              />
+            ))}
+
+            {minimap.isNavigating && (
+              <line
+                x1={minimap.bunnyX}
+                y1={minimap.bunnyZ}
+                x2={minimap.targetX}
+                y2={minimap.targetZ}
+                stroke="#0284C7"
+                strokeWidth="0.7"
+                strokeDasharray="1.2 1.0"
+              />
+            )}
+
+            {minimap.stars
+              .filter((s) => !s.collected)
+              .map((s) => (
+                <circle
+                  key={s.id}
+                  cx={s.x}
+                  cy={s.z}
+                  r="0.52"
+                  fill="#F59E0B"
+                  stroke="#FFFFFF"
+                  strokeWidth="0.22"
+                />
+              ))}
+
+            {MINIMAP_NODES.map((node) => {
+              const isCurrent = minimap.currentWorldId === node.id;
+              return (
+                <g
+                  key={node.id}
+                  onClick={() => handleSelectFocus(node.id)}
+                  className="cursor-pointer"
+                >
+                  <title>Navigate to {node.label}</title>
+                  <circle
+                    cx={node.x}
+                    cy={node.z}
+                    r={node.id === 'overview' ? 2.4 : 2.1}
+                    fill={node.color}
+                    stroke={isCurrent ? '#FACC15' : '#FFFFFF'}
+                    strokeWidth={isCurrent ? '0.65' : '0.45'}
+                  />
+                  <text
+                    x={node.x}
+                    y={node.z + 3.4}
+                    textAnchor="middle"
+                    fontSize="1.75"
+                    fontWeight="800"
+                    fill="#0F294A"
+                  >
+                    {node.label}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Live Bunny Position & Heading Arrow */}
+            <g
+              transform={`translate(${minimap.bunnyX.toFixed(2)}, ${minimap.bunnyZ.toFixed(2)}) rotate(${Math.round((-minimap.bunnyYaw * 180) / Math.PI + 180)})`}
+            >
+              <circle r="1.15" fill="#FFFFFF" stroke="#0F294A" strokeWidth="0.45" />
+              <polygon points="0,-1.45 0.72,0.7 -0.72,0.7" fill="#EC4899" />
+            </g>
+          </svg>
+        </div>
+      )}
+
+      {/* Active Auto-Pilot Waypoint Chip */}
+      {isExploring && navigatingLabel && (
+        <div className="absolute top-[74px] sm:top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center gap-1.5 bg-white/95 border border-sky-300 rounded-xl px-2.5 py-1 shadow-sm text-[11px] font-fun font-bold text-[#0F294A] whitespace-nowrap">
+          <Navigation className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+          <span>Heading to {navigatingLabel}</span>
+          {focusId !== 'overview' && (
+            <button
+              type="button"
+              onClick={() => handleDiveWorld(focusId)}
+              className="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-[10px] cursor-pointer"
+            >
+              Fast Hop
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              controllerRef.current?.cancelNavigation();
+              setNavigatingLabel(null);
+            }}
+            aria-label="Stop auto-navigation"
+            className="px-1.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] cursor-pointer"
+          >
+            Stop
+          </button>
+        </div>
+      )}
+
+      {/* Top-Right Ergonomic Toolbar (Next Star, Camera View, Friends, Shop, Build, Sky, Full Screen, Exit Game) */}
+      <div className="absolute top-2.5 sm:top-3.5 right-2.5 sm:right-3.5 z-20 flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end max-w-[235px] sm:max-w-none pointer-events-auto">
         {isExploring && (
           <>
+            <button
+              type="button"
+              onClick={handleFindNearestStar}
+              className="px-2 sm:px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap"
+              title="Steer Wonder Bunny automatically across bridges to the nearest uncollected star"
+            >
+              <Compass className="w-3.5 h-3.5 text-amber-600" />
+              <span className="hidden md:inline">
+                {starsCollected >= totalStars ? 'Replay Stars' : 'Next Star'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                setCameraStyle((prev) => (prev === 'close' ? 'scenic' : 'close'));
+              }}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition whitespace-nowrap ${
+                cameraStyle === 'scenic'
+                  ? 'bg-sky-600 border-sky-700 text-white'
+                  : 'bg-white/95 hover:bg-sky-50 border-sky-200 text-[#0F294A]'
+              }`}
+              title="Toggle close follow camera vs wide scenic view"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">{cameraStyle === 'scenic' ? 'Scenic' : 'Follow'}</span>
+            </button>
+
+            {!showMinimap && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  setShowMinimap(true);
+                }}
+                className="hidden sm:inline-flex px-2 py-1.5 rounded-xl bg-white/95 hover:bg-sky-50 border border-sky-200 text-[#0F294A] font-fun font-bold text-[11px] shadow-xs items-center gap-1 cursor-pointer transition"
+                title="Show Island Radar Mini-Map"
+              >
+                <MapIcon className="w-3.5 h-3.5 text-sky-700" />
+                <span className="hidden lg:inline">Radar</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                setActivePanel((p) => (p === 'vehicles' ? 'none' : 'vehicles'));
+              }}
+              aria-pressed={activePanel === 'vehicles'}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
+                activePanel === 'vehicles'
+                  ? 'bg-sky-700 border-sky-800 text-white'
+                  : 'bg-white/95 hover:bg-sky-50 border-sky-200 text-[#0F294A]'
+              }`}
+              title="Select Vehicles & Rides"
+            >
+              <Car className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Vehicles</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playPop();
+                setActivePanel((p) => (p === 'date' ? 'none' : 'date'));
+              }}
+              aria-pressed={activePanel === 'date'}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-xl border font-fun font-bold text-[11px] sm:text-xs shadow-xs inline-flex items-center gap-1 cursor-pointer transition ${
+                activePanel === 'date' || isOnDate
+                  ? 'bg-rose-500 border-rose-600 text-white'
+                  : 'bg-white/95 hover:bg-rose-50 border-rose-200 text-rose-900'
+              }`}
+              title="Go on a romantic island Date with Bella Bunny!"
+            >
+              <Heart className="w-3.5 h-3.5 fill-current" />
+              <span className="hidden sm:inline">{isOnDate ? 'On Date' : 'Date Bella'}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -1014,6 +1492,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
               type="button"
               onClick={() => {
                 soundEngine.playPop();
+                setActiveShopWorldId(focusId || 'overview');
                 setActivePanel((p) => (p === 'shop' ? 'none' : 'shop'));
               }}
               aria-pressed={activePanel === 'shop'}
@@ -1022,10 +1501,10 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
                   ? 'bg-amber-500 border-amber-600 text-white'
                   : 'bg-white/95 hover:bg-amber-50 border-amber-200 text-amber-900'
               }`}
-              title="Open Village Shop"
+              title="Visit any island shop & talk to shopkeepers"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Shop</span>
+              <span className="hidden sm:inline">Shops</span>
             </button>
 
             <button
@@ -1040,7 +1519,7 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
                   ? 'bg-violet-600 border-violet-700 text-white'
                   : 'bg-white/95 hover:bg-violet-50 border-violet-200 text-violet-900'
               }`}
-              title="Open Village Builder (Shortcut: B)"
+              title="Create House, Own Shop, or Custom Island (Shortcut: B)"
             >
               <Hammer className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Build</span>
@@ -1142,9 +1621,228 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
         </div>
       )}
 
-      {/* SINGLE CENTERED MODAL (Friends / NPC Dialogue / Village Shop) — keeps center open for Build Blueprint! */}
+      {/* Active Bella Date Arrival Celebration Banner */}
+      {isExploring && isOnDate && arrivedDateSpotId && activePanel === 'none' && (
+        <div className="absolute top-[108px] sm:top-[104px] left-1/2 -translate-x-1/2 w-[92%] max-w-[440px] z-25 pointer-events-auto bg-white/95 border-2 border-rose-300 rounded-2xl p-2.5 shadow-md">
+          {(() => {
+            const spot = DATE_SPOTS.find((d) => d.id === arrivedDateSpotId) || DATE_SPOTS[0];
+            return (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black font-fun text-rose-700 inline-flex items-center gap-1">
+                    <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+                    <span>Bella &amp; Wonder Bunny · {spot.title}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setArrivedDateSpotId(null)}
+                    className="p-1 rounded-lg bg-slate-100 text-slate-600 cursor-pointer"
+                    aria-label="Dismiss date prompt"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <p className="text-[11px] font-semibold text-[#0F294A]">&ldquo;{spot.bellaQuote}&rdquo;</p>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleCompleteDateActivity}
+                    className="px-3 py-1 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-fun font-bold text-[11px] cursor-pointer"
+                  >
+                    {spot.activityLabel} (+3 Hearts · +25 Coins)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivePanel('date')}
+                    className="px-2.5 py-1 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-950 font-fun font-bold text-[11px] cursor-pointer"
+                  >
+                    Next Date Spot
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* SINGLE CENTERED MODAL (Vehicles / Bella Date / Friends / NPC / Shopkeeper / Island Shops) */}
       {isExploring && activePanel !== 'none' && activePanel !== 'build' && (
-        <div className="absolute top-[74px] sm:top-16 left-1/2 -translate-x-1/2 w-[94%] max-w-[460px] z-30 pointer-events-auto">
+        <div className="absolute top-[74px] sm:top-16 left-1/2 -translate-x-1/2 w-[94%] max-w-[490px] z-30 pointer-events-auto">
+          {activePanel === 'vehicles' && (
+            <div className="bg-white/95 border-2 border-sky-300 rounded-2xl p-3 shadow-lg max-h-[290px] overflow-y-auto">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div>
+                  <h4 className="text-sm font-black font-fun text-[#0F294A]">
+                    Wonder Vehicle Garage &amp; Travel Mode
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Walk on foot or pick a ride to cruise bridges with Bella beside you!
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActivePanel('none')}
+                  aria-label="Close vehicle garage"
+                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {[
+                  {
+                    type: 'walk' as BunnyVehicleType,
+                    title: 'Walk & Hop on Foot',
+                    speedLabel: 'Cozy Pace · Hold Hands on Dates',
+                    cost: 0,
+                  },
+                  {
+                    type: 'car' as BunnyVehicleType,
+                    shopItemId: 'ride_car',
+                    title: 'Bunny Roadster Car',
+                    speedLabel: 'Top Speed · Two-Seater for Bella!',
+                    cost: 0,
+                  },
+                  {
+                    type: 'scooter' as BunnyVehicleType,
+                    shopItemId: 'ride_scooter',
+                    title: 'Blossom Scooter',
+                    speedLabel: 'Breezy Coast Glide + Headlamp',
+                    cost: 40,
+                  },
+                  {
+                    type: 'hover' as BunnyVehicleType,
+                    shopItemId: 'ride_hover',
+                    title: 'Starlight Hoverboard',
+                    speedLabel: 'Cloud Hover Trail · Fast & Smooth',
+                    cost: 75,
+                  },
+                ].map((v) => {
+                  const selected = sandboxState.activeVehicle === v.type;
+                  const unlocked = !v.shopItemId || sandboxState.unlockedItemIds.includes(v.shopItemId);
+                  return (
+                    <div
+                      key={v.type}
+                      className={`p-2.5 rounded-xl border flex flex-col justify-between gap-2 ${
+                        selected ? 'bg-sky-50 border-sky-400' : 'bg-slate-50/70 border-slate-200'
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-black font-fun text-[#0F294A]">{v.title}</div>
+                        <div className="text-[10px] font-semibold text-slate-600">{v.speedLabel}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (unlocked) {
+                            handleSelectVehicle(v.type, v.shopItemId);
+                            setActivePanel('none');
+                          } else {
+                            const shopItem = BUNNY_SHOP_CATALOG.find((s) => s.id === v.shopItemId);
+                            if (shopItem) handleShopAction(shopItem);
+                          }
+                        }}
+                        className={`w-full py-1.5 rounded-lg font-fun font-bold text-[11px] cursor-pointer transition ${
+                          selected
+                            ? 'bg-[#0F294A] text-white'
+                            : unlocked
+                              ? 'bg-sky-600 hover:bg-sky-700 text-white'
+                              : 'bg-amber-400 hover:bg-amber-300 text-amber-950'
+                        }`}
+                      >
+                        {selected ? 'Active Now' : unlocked ? 'Select & Drive' : `Unlock (${v.cost} Coins)`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activePanel === 'date' && (
+            <div className="bg-white/95 border-2 border-rose-300 rounded-2xl p-3 shadow-lg max-h-[300px] overflow-y-auto">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div>
+                  <h4 className="text-sm font-black font-fun text-[#0F294A] inline-flex items-center gap-1.5">
+                    <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                    <span>Date with Bella Bunny · {sandboxState.dateCount || 0} Memories</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Walk side-by-side or ride vehicles together to any scenic island spot!
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActivePanel('none')}
+                  aria-label="Close date planner"
+                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 flex-wrap mb-2.5 bg-rose-50/80 p-1.5 rounded-xl border border-rose-200">
+                <span className="text-[10px] font-black font-fun text-rose-900 px-1">Date Ride:</span>
+                {VEHICLE_BUTTONS.map((vb) => {
+                  const unlocked = !vb.shopItemId || sandboxState.unlockedItemIds.includes(vb.shopItemId);
+                  const active = sandboxState.activeVehicle === vb.type;
+                  return (
+                    <button
+                      key={vb.type}
+                      type="button"
+                      onClick={() => handleSelectVehicle(vb.type, vb.shopItemId)}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold font-fun cursor-pointer ${
+                        active
+                          ? 'bg-rose-600 text-white'
+                          : unlocked
+                            ? 'bg-white border border-rose-200 text-[#0F294A] hover:bg-rose-100'
+                            : 'bg-white/60 text-slate-400 border border-slate-200'
+                      }`}
+                    >
+                      {vb.type === 'walk' ? 'Walk Together' : vb.label}
+                    </button>
+                  );
+                })}
+                {isOnDate && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOnDate(false);
+                      setActiveDateSpotId(null);
+                      setArrivedDateSpotId(null);
+                      controllerRef.current?.setDateMode(false);
+                      showQuickNote('Finished Bella date!');
+                    }}
+                    className="ml-auto px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-fun font-bold text-[10px] cursor-pointer"
+                  >
+                    End Date
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {DATE_SPOTS.map((spot) => (
+                  <div
+                    key={spot.id}
+                    className="p-2 rounded-xl bg-pink-50/70 border border-pink-200 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-black font-fun text-[#0F294A] truncate">{spot.title}</div>
+                      <div className="text-[10px] font-semibold text-rose-800 truncate">{spot.mood}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleStartBellaDate(spot.id)}
+                      className="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-600 text-white font-fun font-bold text-[10px] shrink-0 cursor-pointer"
+                    >
+                      Go Date
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {activePanel === 'friends' && (
             <div className="bg-white/95 border-2 border-pink-300 rounded-2xl p-3 shadow-lg max-h-[270px] overflow-y-auto">
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -1267,14 +1965,25 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
                 </button>
 
                 {activeNpcMeta.id === 'npc_bella' && (
-                  <button
-                    type="button"
-                    onClick={handleToggleCompanion}
-                    className="px-2.5 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-950 font-fun font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Users className="w-3.5 h-3.5" />
-                    <span>{sandboxState.companionActive ? 'Stop Hanging Out' : 'Hang Out / Ride Car'}</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleToggleCompanion}
+                      className="px-2.5 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-950 font-fun font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Users className="w-3.5 h-3.5" />
+                      <span>{sandboxState.companionActive ? 'Stop Hanging Out' : 'Hang Out / Ride Car'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActivePanel('date')}
+                      className="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-fun font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Heart className="w-3.5 h-3.5 fill-current" />
+                      <span>Go on Date</span>
+                    </button>
+                  </>
                 )}
 
                 <button
@@ -1294,29 +2003,103 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
             </div>
           )}
 
+          {activePanel === 'keeper' && (
+            <div className="bg-white/95 border-2 border-amber-300 rounded-2xl p-3 shadow-lg">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: activeKeeperMeta.accentHex }}
+                    />
+                    <h4 className="text-sm font-black font-fun text-[#0F294A] truncate">
+                      {activeKeeperMeta.name}
+                    </h4>
+                    <span className="text-[10px] font-bold font-fun text-amber-800">
+                      Shopkeeper · {sandboxState.friendHearts[activeKeeperMeta.id] || 1} Hearts
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">{activeKeeperMeta.shopName}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActivePanel('none')}
+                  aria-label="Close shopkeeper chat"
+                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="mt-2 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs font-semibold text-[#0F294A] leading-relaxed">
+                &ldquo;{activeKeeperSpeech}&rdquo;
+              </p>
+
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleKeeperChatCycle}
+                  className="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-fun font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>Ask Tip (+5 Coins)</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleGiveKeeperGift}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-fun font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Flower2 className="w-3.5 h-3.5" />
+                  <span>Gift Blossom ({sandboxState.flowerGifts})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setActiveShopWorldId(activeKeeperMeta.worldId as SimulatorFocusId);
+                    setActivePanel('shop');
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-fun font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>Browse {activeKeeperMeta.shopName.split(' ')[0]} Stock</span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {activePanel === 'shop' && (
-            <div className="bg-white/95 border-2 border-amber-300 rounded-2xl p-3 shadow-lg max-h-[260px] overflow-y-auto">
+            <div className="bg-white/95 border-2 border-amber-300 rounded-2xl p-3 shadow-lg max-h-[300px] overflow-y-auto">
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <div>
-                  <h4 className="text-sm font-black font-fun text-[#0F294A]">
-                    Wonder Village Shop · {sandboxState.wonderCoins} Coins
+                <div className="min-w-0">
+                  <h4 className="text-sm font-black font-fun text-[#0F294A] truncate">
+                    Wonder Village Shop · {activeShopMeta.shopName}
                   </h4>
-                  <p className="text-[10px] font-semibold text-slate-500">
-                    Free in-world coins earned from stars, gardens &amp; chatting.
+                  <p className="text-[10px] font-semibold text-slate-500 truncate">
+                    Keeper: {activeShopMeta.name} · {sandboxState.wonderCoins} Coins · Own Shops: {playerOwnedShopCount} · Islands: {playerOwnedIslandCount}
                   </p>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openShopkeeperDialogue(activeShopMeta.id)}
+                    className="px-2 py-1 rounded-lg bg-pink-600 hover:bg-pink-700 text-white font-fun font-bold text-[10px] cursor-pointer"
+                  >
+                    Talk Keeper
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
                       soundEngine.playPop();
                       setActivePanel('none');
-                      controllerRef.current?.navigateToShop();
-                      showQuickNote('Heading to Village Shop Booth!');
+                      controllerRef.current?.navigateToShop(activeShopMeta.worldId as SimulatorFocusId);
+                      showQuickNote(`Heading to ${activeShopMeta.shopName}!`);
                     }}
                     className="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-fun font-bold text-[10px] cursor-pointer"
                   >
-                    Go to Booth
+                    Go Booth
                   </button>
                   <button
                     type="button"
@@ -1329,8 +2112,41 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
                 </div>
               </div>
 
+              {/* Quick Switch Between Any of the 6 Island Shops */}
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1.5 mb-1.5 border-b border-amber-100">
+                {ISLAND_SHOPKEEPERS.map((keeper) => {
+                  const selected = activeShopMeta.id === keeper.id;
+                  return (
+                    <button
+                      key={keeper.id}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playPop();
+                        setActiveShopWorldId(keeper.worldId as SimulatorFocusId);
+                      }}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold font-fun whitespace-nowrap cursor-pointer ${
+                        selected
+                          ? 'bg-amber-500 text-white'
+                          : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200'
+                      }`}
+                    >
+                      {keeper.worldId === 'overview' ? 'Hub' : keeper.worldId.replace('world_', '')}
+                    </button>
+                  );
+                })}
+                {playerOwnedShopCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleCollectMyShopIncome}
+                    className="ml-auto px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-fun font-bold text-[10px] whitespace-nowrap cursor-pointer"
+                  >
+                    Collect My Shop (+{20 * playerOwnedShopCount} Coins)
+                  </button>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {BUNNY_SHOP_CATALOG.map((item) => {
+                {[...BUNNY_SHOP_CATALOG, ...ISLAND_SHOP_SPECIALS].map((item) => {
                   const isRide = item.category === 'Ride';
                   const unlocked = isRide && sandboxState.unlockedItemIds.includes(item.id);
                   const equipped = isRide && sandboxState.activeVehicle === item.vehicleType;
@@ -1617,9 +2433,10 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1">
-              {BUNNY_CREATION_CATALOG.map((item) => {
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-1">
+              {ALL_CREATION_CATALOG.map((item) => {
                 const active = !removeMode && selectedCreationType === item.type;
+                const isSpecial = item.type === 'my_shop' || item.type === 'custom_island';
                 return (
                   <button
                     key={item.type}
@@ -1632,7 +2449,9 @@ export const WonderWorld3DSimulator: React.FC<WonderWorld3DSimulatorProps> = ({
                     className={`px-2 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold font-fun border transition cursor-pointer truncate ${
                       active
                         ? 'bg-violet-600 border-violet-700 text-white shadow-xs'
-                        : 'bg-sky-50/70 hover:bg-sky-100 border-sky-200 text-[#0F294A]'
+                        : isSpecial
+                          ? 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-950'
+                          : 'bg-sky-50/70 hover:bg-sky-100 border-sky-200 text-[#0F294A]'
                     }`}
                     title={item.description}
                   >

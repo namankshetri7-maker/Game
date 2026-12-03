@@ -114,17 +114,17 @@ export const BlogIndexPage: React.FC<BlogIndexPageProps> = ({ onNavigate }) => {
       </div>
 
       {/* Hero Header */}
-      <div className="bg-gradient-to-b from-white via-sky-50/60 to-[#F6FBFF] py-8 sm:py-16 px-4 sm:px-8 border-b border-sky-200">
+      <div className="bg-gradient-to-b from-white via-sky-50/60 to-[#F6FBFF] py-8 sm:py-14 px-4 sm:px-8 border-b border-sky-200">
         <div className="max-w-4xl mx-auto text-center space-y-3.5 sm:space-y-4">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-sky-100 text-sky-800 font-fun font-bold text-xs shadow-xs">
+          <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-700 font-fun">
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Wonder World Kids Early Learners &amp; Parenting Journal</span>
-          </span>
-          <h1 className="text-2xl sm:text-5xl lg:text-6xl font-black font-fun text-[#0F294A] tracking-tight leading-tight">
+            <span>Wonder World Kids Early Learners &amp; Parenting Journal · {posts.filter((p) => p.isPublished).length} Guides</span>
+          </p>
+          <h1 className="text-2xl sm:text-5xl font-black font-fun text-[#0F294A] tracking-tight leading-tight text-balance">
             Helping early learners &amp; preschool kids aged 3–5 grow through play.
           </h1>
           <p className="text-xs sm:text-base text-slate-700 leading-relaxed font-medium max-w-2xl mx-auto">
-            Expert guides on preschool milestones, learning games for kids aged 3–5, screen-free printable workbooks, phonics, and calm daily routines.
+            Expert guides on preschool milestones, learning games for kids aged 3–5, screen-free printable workbooks, phonics, fine motor colouring, and calm daily routines.
           </p>
 
           {/* Search Bar */}
@@ -180,11 +180,11 @@ export const BlogIndexPage: React.FC<BlogIndexPageProps> = ({ onNavigate }) => {
                   className="bg-gradient-to-br from-white via-sky-50/50 to-sky-100/60 rounded-3xl border-2 border-sky-300 p-6 sm:p-8 shadow-md flex flex-col justify-between gap-6 group hover:border-sky-400 transition"
                 >
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                      <span className="px-3 py-1 rounded-lg bg-sky-200/80 text-sky-900 font-fun">
-                        {post.category}
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-500">
+                      <span className="uppercase tracking-wider text-sky-800 font-fun">
+                        Featured · {post.category}
                       </span>
-                      <span className="flex items-center gap-1">
+                      <span className="flex items-center gap-1 tabular-nums shrink-0">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
                         {post.readTime}
                       </span>
@@ -258,16 +258,14 @@ export const BlogIndexPage: React.FC<BlogIndexPageProps> = ({ onNavigate }) => {
                 >
                   <div className="p-5 sm:p-7 flex-1 flex flex-col justify-between gap-4 sm:gap-5">
                     <div>
-                      <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-500 mb-3">
-                        <span className="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-fun">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500 mb-3">
+                        <span className="uppercase tracking-wider text-sky-700 font-fun truncate">
                           {post.category}
                         </span>
-                        <div className="flex items-center gap-3 text-[11px] text-slate-500">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-slate-400" />
-                            {post.readTime}
-                          </span>
-                        </div>
+                        <span className="flex items-center gap-1 tabular-nums shrink-0">
+                          <Clock className="w-3 h-3 text-slate-400" />
+                          {post.readTime}
+                        </span>
                       </div>
 
                       <h3 className="text-lg sm:text-xl font-black font-fun text-[#0F294A] group-hover:text-sky-700 transition-colors mb-3 leading-snug">

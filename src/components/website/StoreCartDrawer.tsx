@@ -86,15 +86,25 @@ export const StoreCartDrawer: React.FC<StoreCartDrawerProps> = ({
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {items.length === 0 ? (
             <div className="text-center py-14 px-4">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+              <div className="w-14 h-14 rounded-2xl bg-sky-50 text-sky-500 border border-sky-200 flex items-center justify-center mx-auto mb-4">
                 <ShoppingBag className="w-7 h-7" />
               </div>
               <h3 className="text-base font-bold font-fun text-[#0F294A] mb-1.5">
                 Your store bag is empty
               </h3>
-              <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
+              <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto mb-5">
                 Add printable activity books or the Wonder World Kids Learning App here to keep track of items you want to get.
               </p>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playPop();
+                  onClose();
+                }}
+                className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-xs transition cursor-pointer"
+              >
+                Browse Kids Store
+              </button>
             </div>
           ) : (
             items.map((item) => {

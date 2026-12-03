@@ -4,7 +4,13 @@
  */
 
 import * as THREE from 'three';
-import { BunnyCreationType, BunnyNpcId, BunnyNpcMeta } from '../data/bunnySandboxState';
+import {
+  BunnyCreationType,
+  BunnyNpcId,
+  BunnyNpcMeta,
+  ShopkeeperId,
+  ShopkeeperMeta,
+} from '../data/bunnySandboxState';
 
 export interface IslandLandmarkPortal {
   gameId: string;
@@ -282,6 +288,13 @@ export function buildWonderBunnyAvatar(shadowTex: THREE.CanvasTexture): WonderBu
   pack.castShadow = true;
   bodyGroup.add(pack);
 
+  const packStar = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.065, 0),
+    goldBowMat
+  );
+  packStar.position.set(0, 0.5, -0.31);
+  bodyGroup.add(packStar);
+
   // Fluffy Cottontail
   const tail = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), furMat);
   tail.position.set(0, 0.34, -0.25);
@@ -338,28 +351,53 @@ export function buildWonderBunnyAvatar(shadowTex: THREE.CanvasTexture): WonderBu
   head.castShadow = true;
   headGroup.add(head);
 
-  // Eyes + Sparkle + Cheeks + Nose
-  const eyeGeo = new THREE.SphereGeometry(0.04, 10, 10);
-  const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
-  eyeL.position.set(-0.11, 0.03, 0.25);
-  headGroup.add(eyeL);
-  const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
-  eyeR.position.set(0.11, 0.03, 0.25);
-  headGroup.add(eyeR);
+  // Soft Cream Muzzle Pad & Expressive Eyes (White Sclera + Dark Pupil + Catchlight Sparkle)
+  const muzzlePad = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.5 })
+  );
+  muzzlePad.scale.set(1.25, 0.85, 0.72);
+  muzzlePad.position.set(0, -0.055, 0.235);
+  headGroup.add(muzzlePad);
+
+  const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22 });
+  const catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (const side of [-1, 1]) {
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), scleraMat);
+    sclera.scale.set(0.95, 1.15, 0.55);
+    sclera.position.set(side * 0.11, 0.035, 0.252);
+    headGroup.add(sclera);
+
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), eyeMat);
+    pupil.position.set(side * 0.11, 0.032, 0.272);
+    headGroup.add(pupil);
+
+    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), catchMat);
+    catchlight.position.set(side * 0.11 + 0.012, 0.048, 0.298);
+    headGroup.add(catchlight);
+  }
 
   const cheekGeo = new THREE.SphereGeometry(0.046, 8, 8);
   const cheekL = new THREE.Mesh(cheekGeo, pinkMat);
-  cheekL.position.set(-0.17, -0.05, 0.22);
+  cheekL.position.set(-0.175, -0.045, 0.225);
   cheekL.scale.set(1, 0.7, 0.6);
   headGroup.add(cheekL);
   const cheekR = new THREE.Mesh(cheekGeo, pinkMat);
-  cheekR.position.set(0.17, -0.05, 0.22);
+  cheekR.position.set(0.175, -0.045, 0.225);
   cheekR.scale.set(1, 0.7, 0.6);
   headGroup.add(cheekR);
 
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), pinkMat);
-  nose.position.set(0, -0.02, 0.285);
+  nose.position.set(0, -0.025, 0.292);
   headGroup.add(nose);
+
+  const smile = new THREE.Mesh(
+    new THREE.TorusGeometry(0.04, 0.011, 6, 12, Math.PI),
+    new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 })
+  );
+  smile.rotation.z = Math.PI;
+  smile.position.set(0, -0.07, 0.286);
+  headGroup.add(smile);
 
   // Long Lop/Perky Bunny Ears
   const buildEar = (tiltX: number) => {
@@ -1293,18 +1331,161 @@ export function buildBunnyCreationMesh(type: BunnyCreationType): CreationMeshIns
       smokePuffs.push(puff);
     }
 
-    // Wooden Front Door
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.4, 0.08), doorMat);
-    door.position.set(0, 0.32, 0.61);
+    // Wooden Front Door + Flower Window Box & Warm Glowing Side Windows
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.44, 0.08), doorMat);
+    door.position.set(0, 0.34, 0.61);
     group.add(door);
 
-    // Warm Glowing Side Windows
+    const doorKnob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.03, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.2, metalness: 0.6 })
+    );
+    doorKnob.position.set(0.07, 0.34, 0.66);
+    group.add(doorKnob);
+
     for (const side of [-1, 1]) {
-      const win = new THREE.Mesh(new THREE.CircleGeometry(0.13, 12), winMat);
-      win.position.set(side * 0.52, 0.56, 0.32);
+      const frame = new THREE.Mesh(
+        new THREE.CircleGeometry(0.16, 12),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 })
+      );
+      frame.position.set(side * 0.51, 0.56, 0.31);
+      frame.rotation.y = side * 0.95;
+      group.add(frame);
+
+      const win = new THREE.Mesh(new THREE.CircleGeometry(0.125, 12), winMat);
+      win.position.set(side * 0.525, 0.56, 0.32);
       win.rotation.y = side * 0.95;
       group.add(win);
     }
+  } else if (type === 'my_shop') {
+    // Player's Own Custom Bunny Boutique Shop (teal/gold canopy, counter, gift displays, spinning star emblem)
+    const deck = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.86, 0.92, 0.1, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 })
+    );
+    deck.position.y = 0.05;
+    deck.receiveShadow = true;
+    group.add(deck);
+
+    const counterMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 });
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.58, 0.68), counterMat);
+    counter.position.set(0, 0.34, 0.05);
+    counter.castShadow = true;
+    group.add(counter);
+
+    const topBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(1.52, 0.08, 0.78),
+      new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 })
+    );
+    topBoard.position.set(0, 0.64, 0.05);
+    group.add(topBoard);
+
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.65 });
+    [
+      [-0.64, -0.25],
+      [0.64, -0.25],
+      [-0.64, 0.32],
+      [0.64, 0.32],
+    ].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.25, 8), postMat);
+      post.position.set(px, 0.92, pz);
+      group.add(post);
+    });
+
+    const stripeA = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.42 });
+    const stripeB = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.45 });
+    for (let i = 0; i < 5; i++) {
+      const slat = new THREE.Mesh(
+        new THREE.BoxGeometry(0.31, 0.09, 0.94),
+        i % 2 === 0 ? stripeA : stripeB
+      );
+      slat.position.set(-0.62 + i * 0.31, 1.54, 0.05);
+      slat.rotation.x = 0.14;
+      slat.castShadow = true;
+      group.add(slat);
+    }
+
+    const giftPink = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.2, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.35 })
+    );
+    giftPink.position.set(-0.34, 0.78, 0.06);
+    group.add(giftPink);
+
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xfbbf24,
+      emissiveIntensity: 0.7,
+      roughness: 0.2,
+    });
+    warmMats.push(lampMat);
+    const shopLamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), lampMat);
+    shopLamp.position.set(0.4, 0.79, 0.12);
+    group.add(shopLamp);
+
+    const emblemGeo = new THREE.ExtrudeGeometry(createStarShape(0.26, 0.12, 5), {
+      depth: 0.06,
+      bevelEnabled: true,
+      bevelThickness: 0.015,
+      bevelSize: 0.015,
+      bevelSegments: 2,
+    });
+    emblemGeo.center();
+    const emblemMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.5,
+      roughness: 0.2,
+      metalness: 0.7,
+    });
+    warmMats.push(emblemMat);
+    const emblem = new THREE.Mesh(emblemGeo, emblemMat);
+    emblem.position.set(0, 1.92, 0.2);
+    emblem.castShadow = true;
+    group.add(emblem);
+    spinTarget = emblem;
+  } else if (type === 'custom_island') {
+    // Player's Private Walkable Custom Lagoon Island (sandy beach + emerald meadow plateau + dock + banner torch)
+    const beach = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.35, 2.65, 0.56, 28),
+      new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.85 })
+    );
+    beach.position.y = 0.22;
+    beach.receiveShadow = true;
+    group.add(beach);
+
+    const grass = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.08, 2.22, 0.34, 28),
+      new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.74 })
+    );
+    grass.position.y = 0.62;
+    grass.receiveShadow = true;
+    group.add(grass);
+
+    const dockWood = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.75 });
+    const dock = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 1.15), dockWood);
+    dock.position.set(0, 0.62, 2.35);
+    dock.receiveShadow = true;
+    group.add(dock);
+
+    const rimMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.35,
+      roughness: 0.3,
+    });
+    warmMats.push(rimMat);
+    const flagPole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.05, 1.1, 8),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 })
+    );
+    flagPole.position.set(-1.35, 1.3, -1.1);
+    group.add(flagPole);
+
+    const orbBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), rimMat);
+    orbBeacon.position.set(-1.35, 1.9, -1.1);
+    group.add(orbBeacon);
+    spinTarget = orbBeacon;
   } else if (type === 'picnic') {
     const blanket = new THREE.Mesh(
       new THREE.BoxGeometry(1.18, 0.04, 0.95),
@@ -1493,155 +1674,402 @@ export function buildNpcCharacterRig(
   const bodyGroup = new THREE.Group();
   root.add(bodyGroup);
 
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.16 });
+  const scleraMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 });
+  const catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.52 });
   const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.45 });
   const accentColor = new THREE.Color(meta.colorHex);
   const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.45 });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15,
+    roughness: 0.25,
+    metalness: 0.55,
+  });
+
+  // Helper to attach crisp animated cartoon eyes (sclera + dark pupil + sparkle dot)
+  const addClearEyes = (y: number, z: number, spacing: number, size = 0.044) => {
+    for (const side of [-1, 1]) {
+      const sc = new THREE.Mesh(new THREE.SphereGeometry(size * 1.25, 10, 10), scleraMat);
+      sc.scale.set(0.95, 1.15, 0.55);
+      sc.position.set(side * spacing, y, z);
+      bodyGroup.add(sc);
+
+      const pu = new THREE.Mesh(new THREE.SphereGeometry(size * 0.78, 10, 10), eyeMat);
+      pu.position.set(side * spacing, y - 0.003, z + 0.018);
+      bodyGroup.add(pu);
+
+      const ca = new THREE.Mesh(new THREE.SphereGeometry(size * 0.28, 6, 6), catchMat);
+      ca.position.set(side * spacing + 0.012, y + 0.014, z + 0.042);
+      bodyGroup.add(ca);
+    }
+  };
 
   if (meta.id === 'npc_bella') {
-    // Bella Bunny: white fur, pink tunic, rosy bow on ear, golden star pin
+    // Bella Bunny: pastel pink scalloped dress, pearl collar, arms, rosy cheeks, clear eyes, heart bow, flower
     const dress = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.18, 0.3, 0.46, 14),
-      new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.45 })
+      new THREE.CylinderGeometry(0.19, 0.34, 0.48, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.44 })
     );
     dress.position.y = 0.36;
     dress.castShadow = true;
     bodyGroup.add(dress);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 14), whiteMat);
-    head.position.y = 0.78;
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 16), whiteMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.58;
+    bodyGroup.add(collar);
+
+    const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), goldMat);
+    pendant.position.set(0, 0.56, 0.2);
+    bodyGroup.add(pendant);
+
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.16, 4, 8), whiteMat);
+      arm.position.set(side * 0.26, 0.48, 0.04);
+      arm.rotation.z = -side * 0.32;
+      bodyGroup.add(arm);
+
+      const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.1, 4, 8), pinkMat);
+      foot.rotation.x = Math.PI / 2;
+      foot.position.set(side * 0.12, 0.09, 0.04);
+      bodyGroup.add(foot);
+    }
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.275, 16, 14), whiteMat);
+    head.scale.set(1.05, 0.96, 1.0);
+    head.position.y = 0.82;
     head.castShadow = true;
     bodyGroup.add(head);
 
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), creamMat);
+    muzzle.scale.set(1.2, 0.85, 0.72);
+    muzzle.position.set(0, 0.77, 0.22);
+    bodyGroup.add(muzzle);
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), pinkMat);
+    nose.position.set(0, 0.79, 0.28);
+    bodyGroup.add(nose);
+
     for (const side of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.28, 4, 8), whiteMat);
-      ear.position.set(side * 0.12, 1.12, 0);
-      ear.rotation.z = -side * 0.14;
+      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.3, 4, 8), whiteMat);
+      ear.position.set(side * 0.13, 1.15, 0);
+      ear.rotation.z = -side * 0.16;
       bodyGroup.add(ear);
 
-      const earIn = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.2, 4, 6), pinkMat);
-      earIn.position.set(side * 0.12, 1.11, 0.035);
-      earIn.rotation.z = -side * 0.14;
+      const earIn = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.22, 4, 6), pinkMat);
+      earIn.position.set(side * 0.13, 1.14, 0.035);
+      earIn.rotation.z = -side * 0.16;
       bodyGroup.add(earIn);
 
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-      eye.position.set(side * 0.1, 0.81, 0.22);
-      bodyGroup.add(eye);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), pinkMat);
+      cheek.scale.set(1, 0.7, 0.6);
+      cheek.position.set(side * 0.16, 0.77, 0.22);
+      bodyGroup.add(cheek);
     }
+    addClearEyes(0.85, 0.245, 0.105, 0.042);
 
-    // Sweet Flower Bow on left ear
-    const bow = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.085, 0),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.25 })
-    );
-    bow.position.set(-0.18, 1.0, 0.12);
+    // Golden Heart Bow + Held Tulip
+    const bow = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), goldMat);
+    bow.position.set(-0.18, 1.04, 0.11);
     bodyGroup.add(bow);
+
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.018, 0.24, 6),
+      new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.6 })
+    );
+    stem.position.set(0.31, 0.56, 0.12);
+    stem.rotation.z = -0.2;
+    bodyGroup.add(stem);
+
+    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), pinkMat);
+    bloom.position.set(0.34, 0.69, 0.12);
+    bodyGroup.add(bloom);
   } else if (meta.id === 'npc_dino') {
-    // Rexy Dino: emerald-blue friendly dino with amber backpack scarf
-    const greenMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.48 });
+    // Rexy Dino: emerald scales, cream belly, friendly dino snout + white teeth, dorsal spines & math slate
+    const greenMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.45 });
+    const spineMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.28, 6, 12), greenMat);
     body.position.y = 0.42;
     body.castShadow = true;
     bodyGroup.add(body);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.44, 8), greenMat);
-    tail.rotation.x = -Math.PI / 2.2;
-    tail.position.set(0, 0.34, -0.32);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), creamMat);
+    belly.position.set(0, 0.42, 0.12);
+    bodyGroup.add(belly);
+
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.48, 8), greenMat);
+    tail.rotation.x = -Math.PI / 2.1;
+    tail.position.set(0, 0.32, -0.34);
     bodyGroup.add(tail);
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 16), accentMat);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 0.62;
-    bodyGroup.add(scarf);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), greenMat);
-    head.scale.set(1.0, 0.95, 1.2);
-    head.position.set(0, 0.82, 0.06);
-    bodyGroup.add(head);
-    for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-      eye.position.set(side * 0.11, 0.87, 0.25);
-      bodyGroup.add(eye);
+
+    for (let s = 0; s < 3; s++) {
+      const spine = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 6), spineMat);
+      spine.position.set(0, 0.72 - s * 0.16, -0.24 - s * 0.12);
+      spine.rotation.x = -0.65;
+      bodyGroup.add(spine);
     }
+
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.055, 8, 16), accentMat);
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.y = 0.63;
+    bodyGroup.add(scarf);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), greenMat);
+    head.position.set(0, 0.85, 0.02);
+    head.castShadow = true;
+    bodyGroup.add(head);
+
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.22), greenMat);
+    snout.position.set(0, 0.81, 0.23);
+    bodyGroup.add(snout);
+
+    for (const tx of [-0.07, 0, 0.07]) {
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.05, 5), whiteMat);
+      tooth.rotation.x = Math.PI;
+      tooth.position.set(tx, 0.73, 0.31);
+      bodyGroup.add(tooth);
+    }
+
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.13, 4, 8), greenMat);
+      arm.position.set(side * 0.26, 0.49, 0.14);
+      arm.rotation.x = -0.7;
+      bodyGroup.add(arm);
+    }
+
+    addClearEyes(0.92, 0.21, 0.115, 0.044);
   } else if (meta.id === 'npc_barnaby') {
-    // Barnaby Bear: warm golden honey fur + emerald ranger vest
-    const fur = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.58 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.24, 6, 12), accentMat);
-    body.position.y = 0.4;
+    // Barnaby Bear: round honey bear with tan snout, black nose, ranger explorer hat & honey satchel
+    const fur = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.56 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.26, 6, 12), accentMat);
+    body.position.y = 0.42;
     body.castShadow = true;
     bodyGroup.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), fur);
-    head.position.y = 0.8;
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), fur);
+    head.position.y = 0.83;
+    head.castShadow = true;
     bodyGroup.add(head);
+
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), creamMat);
+    muzzle.scale.set(1.15, 0.9, 0.9);
+    muzzle.position.set(0, 0.78, 0.24);
+    bodyGroup.add(muzzle);
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+    nose.position.set(0, 0.81, 0.33);
+    bodyGroup.add(nose);
+
     for (const side of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), fur);
-      ear.position.set(side * 0.2, 1.02, 0);
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), fur);
+      ear.position.set(side * 0.21, 1.04, 0);
       bodyGroup.add(ear);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-      eye.position.set(side * 0.1, 0.83, 0.24);
-      bodyGroup.add(eye);
+
+      const earIn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), creamMat);
+      earIn.position.set(side * 0.21, 1.04, 0.06);
+      bodyGroup.add(earIn);
+
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.16, 4, 8), fur);
+      arm.position.set(side * 0.3, 0.48, 0.04);
+      arm.rotation.z = -side * 0.28;
+      bodyGroup.add(arm);
     }
+
+    // Ranger Explorer Hat + Honey Jar
+    const hatBrim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.04, 14),
+      new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 })
+    );
+    hatBrim.position.y = 1.07;
+    bodyGroup.add(hatBrim);
+    const hatCrown = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.17, 0.21, 0.14, 14),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 })
+    );
+    hatCrown.position.y = 1.14;
+    bodyGroup.add(hatCrown);
+
+    const honeyPot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.16, 10), goldMat);
+    honeyPot.position.set(0.32, 0.42, 0.16);
+    bodyGroup.add(honeyPot);
+
+    addClearEyes(0.87, 0.24, 0.11, 0.042);
   } else if (meta.id === 'npc_pip') {
-    // Captain Pip: Penguin Navigator with blue coat & golden explorer cap
+    // Captain Pip: Sleek Penguin Admiral with white belly, crisp captain hat, wings, orange beak & brass spyglass
     const coat = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.24, 0.28, 6, 12),
-      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.42 })
+      new THREE.CapsuleGeometry(0.25, 0.28, 6, 12),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.38 })
     );
     coat.position.y = 0.42;
     coat.castShadow = true;
     bodyGroup.add(coat);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), whiteMat);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 12), whiteMat);
     belly.position.set(0, 0.42, 0.1);
     bodyGroup.add(belly);
+
     const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 14, 12),
+      new THREE.SphereGeometry(0.25, 14, 12),
       new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 })
     );
-    head.position.y = 0.8;
+    head.position.y = 0.82;
+    head.castShadow = true;
     bodyGroup.add(head);
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 6), accentMat);
+
+    const facePatch = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 12), whiteMat);
+    facePatch.position.set(0, 0.8, 0.08);
+    bodyGroup.add(facePatch);
+
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.16, 6), accentMat);
     beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 0.78, 0.26);
+    beak.position.set(0, 0.78, 0.31);
     bodyGroup.add(beak);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 12), accentMat);
-    cap.position.y = 1.02;
+
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.12, 12), accentMat);
+    cap.position.y = 1.06;
     bodyGroup.add(cap);
+    const capPeak = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.16), eyeMat);
+    capPeak.position.set(0, 1.0, 0.22);
+    bodyGroup.add(capPeak);
+
+    for (const side of [-1, 1]) {
+      const flipper = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.28, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+      );
+      flipper.position.set(side * 0.27, 0.46, 0.02);
+      flipper.rotation.z = -side * 0.28;
+      bodyGroup.add(flipper);
+    }
+
+    const spyglass = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.28, 8), goldMat);
+    spyglass.rotation.x = Math.PI / 2.4;
+    spyglass.position.set(0.28, 0.56, 0.2);
+    bodyGroup.add(spyglass);
+
+    addClearEyes(0.86, 0.24, 0.1, 0.04);
   } else if (meta.id === 'npc_luna') {
-    // Professor Luna: Astro Owl with starry crest & rose visor
+    // Professor Luna: Astro Owl with feathered ear-tufts, wings, luminous starry goggles & crescent star wand
     const owlMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.45 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.26, 6, 12), owlMat);
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.26, 6, 12), owlMat);
     body.position.y = 0.42;
     body.castShadow = true;
     bodyGroup.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), owlMat);
-    head.position.y = 0.8;
+
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), creamMat);
+    chest.position.set(0, 0.42, 0.11);
+    bodyGroup.add(chest);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), owlMat);
+    head.position.y = 0.83;
+    head.castShadow = true;
     bodyGroup.add(head);
-    const visor = new THREE.Mesh(
-      new THREE.BoxGeometry(0.36, 0.12, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.6 })
+
+    for (const side of [-1, 1]) {
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 6), owlMat);
+      tuft.position.set(side * 0.18, 1.07, 0);
+      tuft.rotation.z = -side * 0.35;
+      bodyGroup.add(tuft);
+
+      const wing = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.22, 4, 8), owlMat);
+      wing.position.set(side * 0.28, 0.48, 0);
+      wing.rotation.z = -side * 0.35;
+      bodyGroup.add(wing);
+
+      const goggleRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.075, 0.018, 8, 14),
+        goldMat
+      );
+      goggleRim.position.set(side * 0.1, 0.86, 0.255);
+      bodyGroup.add(goggleRim);
+    }
+
+    const owlBeak = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 6), goldMat);
+    owlBeak.rotation.x = Math.PI / 2;
+    owlBeak.position.set(0, 0.8, 0.29);
+    bodyGroup.add(owlBeak);
+
+    const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.42, 6), goldMat);
+    wand.position.set(-0.31, 0.62, 0.14);
+    wand.rotation.z = 0.25;
+    bodyGroup.add(wand);
+    const wandStar = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.07, 0),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.7 })
     );
-    visor.position.set(0, 0.83, 0.24);
-    bodyGroup.add(visor);
+    wandStar.position.set(-0.36, 0.84, 0.14);
+    bodyGroup.add(wandStar);
+
+    addClearEyes(0.86, 0.24, 0.1, 0.042);
   } else {
-    // Maestro Leo: Creative Fox with coral-violet coat & artist beret
-    const foxMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.28, 6, 12), accentMat);
-    body.position.y = 0.4;
+    // Maestro Leo: Creative Fox with pointed ears, fluffy white-tipped tail, cream muzzle, artist beret & paintbrush
+    const foxMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.48 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.23, 0.28, 6, 12), accentMat);
+    body.position.y = 0.41;
     body.castShadow = true;
     bodyGroup.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), foxMat);
-    head.position.y = 0.78;
+
+    const foxTail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.52, 8), foxMat);
+    foxTail.rotation.x = -Math.PI / 2.2;
+    foxTail.position.set(0, 0.34, -0.35);
+    bodyGroup.add(foxTail);
+
+    const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 8), whiteMat);
+    tailTip.rotation.x = -Math.PI / 2.2;
+    tailTip.position.set(0, 0.38, -0.58);
+    bodyGroup.add(tailTip);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), foxMat);
+    head.position.y = 0.82;
+    head.castShadow = true;
     bodyGroup.add(head);
+
+    const muzzle = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 8), creamMat);
+    muzzle.rotation.x = Math.PI / 2;
+    muzzle.position.set(0, 0.77, 0.26);
+    bodyGroup.add(muzzle);
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+    nose.position.set(0, 0.78, 0.36);
+    bodyGroup.add(nose);
+
+    for (const side of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 6), foxMat);
+      ear.position.set(side * 0.16, 1.05, 0);
+      ear.rotation.z = -side * 0.25;
+      bodyGroup.add(ear);
+
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.16, 4, 8), accentMat);
+      arm.position.set(side * 0.26, 0.48, 0.04);
+      arm.rotation.z = -side * 0.28;
+      bodyGroup.add(arm);
+    }
+
     const beret = new THREE.Mesh(
       new THREE.CylinderGeometry(0.24, 0.16, 0.09, 12),
-      new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.5 })
+      new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.48 })
     );
-    beret.position.set(0.05, 1.0, 0);
+    beret.position.set(0.05, 1.04, 0);
     beret.rotation.z = -0.22;
     bodyGroup.add(beret);
-    for (const side of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eyeMat);
-      eye.position.set(side * 0.1, 0.8, 0.22);
-      bodyGroup.add(eye);
-    }
+
+    const brushHandle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 0.38, 6),
+      new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.6 })
+    );
+    brushHandle.position.set(0.3, 0.6, 0.14);
+    brushHandle.rotation.z = -0.3;
+    bodyGroup.add(brushHandle);
+    const brushTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.045, 0.1, 6),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 })
+    );
+    brushTip.position.set(0.36, 0.8, 0.14);
+    bodyGroup.add(brushTip);
+
+    addClearEyes(0.84, 0.23, 0.105, 0.042);
   }
 
   // Friend Interaction Floor Ring + Floating Speech Orb above NPC
@@ -1665,7 +2093,7 @@ export function buildNpcCharacterRig(
       roughness: 0.2,
     })
   );
-  beaconOrb.position.set(0, 1.48, 0);
+  beaconOrb.position.set(0, 1.56, 0);
   root.add(beaconOrb);
 
   const shadowBlob = new THREE.Mesh(
@@ -1677,6 +2105,202 @@ export function buildNpcCharacterRig(
   root.add(shadowBlob);
 
   return { id: meta.id, root, bodyGroup, ringMesh, beaconOrb };
+}
+
+// =========================================================================
+// ISLAND SHOPKEEPER CHARACTERS & THEME-COLORED VILLAGE SHOP BOOTHS
+// =========================================================================
+export interface ShopkeeperRig {
+  id: ShopkeeperId;
+  root: THREE.Group;
+  bodyGroup: THREE.Group;
+  beaconOrb: THREE.Mesh;
+}
+
+export function buildIslandShopBooth(
+  accentHexStr: string = '#EC4899',
+  stripeHexStr: string = '#FFFBEB'
+): { group: THREE.Group; coinSign: THREE.Mesh } {
+  const group = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 });
+  const creamMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(stripeHexStr), roughness: 0.45 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(accentHexStr), roughness: 0.4 });
+
+  // Counter Base
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.62, 0.72), woodMat);
+  counter.position.y = 0.31;
+  counter.castShadow = true;
+  counter.receiveShadow = true;
+  group.add(counter);
+
+  const counterTrim = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.07, 0.78), creamMat);
+  counterTrim.position.y = 0.63;
+  group.add(counterTrim);
+
+  // Corner Support Posts
+  [
+    [-0.64, -0.28],
+    [0.64, -0.28],
+    [-0.64, 0.28],
+    [0.64, 0.28],
+  ].forEach(([px, pz]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.35, 8), woodMat);
+    post.position.set(px, 0.9, pz);
+    group.add(post);
+  });
+
+  // Candy-Striped Market Canopy
+  for (let i = 0; i < 5; i++) {
+    const slat = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.1, 0.98),
+      i % 2 === 0 ? stripeMat : creamMat
+    );
+    slat.position.set(-0.64 + i * 0.32, 1.56, 0.04);
+    slat.rotation.x = 0.14;
+    slat.castShadow = true;
+    group.add(slat);
+  }
+
+  // Display Goods + Spinning Gold Star Coin Sign
+  const giftBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 0.22, 0.24),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 })
+  );
+  giftBox.position.set(-0.36, 0.77, 0.08);
+  group.add(giftBox);
+
+  const jar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.1, 0.2, 10),
+    stripeMat
+  );
+  jar.position.set(0.35, 0.76, 0.08);
+  group.add(jar);
+
+  const coinSign = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.24, 0.07, 16),
+    new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.45,
+      roughness: 0.2,
+      metalness: 0.7,
+    })
+  );
+  coinSign.rotation.x = Math.PI / 2;
+  coinSign.position.set(0, 1.95, 0.25);
+  group.add(coinSign);
+
+  return { group, coinSign };
+}
+
+export function buildShopkeeperRig(
+  keeper: ShopkeeperMeta,
+  shadowTex: THREE.CanvasTexture
+): ShopkeeperRig {
+  const root = new THREE.Group();
+  const bodyGroup = new THREE.Group();
+  root.add(bodyGroup);
+
+  const furColors: Record<ShopkeeperMeta['species'], number> = {
+    squirrel: 0xea580c,
+    beaver: 0x92400e,
+    koala: 0x94a3b8,
+    otter: 0xb45309,
+    kitty: 0xfda4af,
+    duckling: 0xfacc15,
+  };
+
+  const furMat = new THREE.MeshStandardMaterial({ color: furColors[keeper.species], roughness: 0.5 });
+  const apronMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(keeper.accentHex), roughness: 0.42 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.16 });
+  const catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.24, 6, 12), furMat);
+  body.position.y = 0.38;
+  body.castShadow = true;
+  bodyGroup.add(body);
+
+  // Market Apron + Crisp Trim
+  const apron = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.3, 12), apronMat);
+  apron.position.y = 0.36;
+  bodyGroup.add(apron);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), furMat);
+  head.position.y = 0.74;
+  head.castShadow = true;
+  bodyGroup.add(head);
+
+  // Species-specific Ears or Beak + Cap
+  for (const side of [-1, 1]) {
+    const ear =
+      keeper.species === 'kitty'
+        ? new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 6), furMat)
+        : new THREE.Mesh(new THREE.SphereGeometry(keeper.species === 'koala' ? 0.1 : 0.07, 8, 8), furMat);
+    ear.position.set(side * 0.17, 0.94, 0);
+    bodyGroup.add(ear);
+
+    const sc = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), whiteMat);
+    sc.scale.set(1, 1.15, 0.55);
+    sc.position.set(side * 0.09, 0.77, 0.2);
+    bodyGroup.add(sc);
+
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), eyeMat);
+    pu.position.set(side * 0.09, 0.768, 0.22);
+    bodyGroup.add(pu);
+
+    const ca = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), catchMat);
+    ca.position.set(side * 0.09 + 0.01, 0.78, 0.238);
+    bodyGroup.add(ca);
+
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.14, 4, 8), furMat);
+    arm.position.set(side * 0.24, 0.44, 0.05);
+    arm.rotation.z = -side * 0.35;
+    bodyGroup.add(arm);
+  }
+
+  if (keeper.species === 'duckling') {
+    const bill = new THREE.Mesh(
+      new THREE.ConeGeometry(0.06, 0.13, 6),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 })
+    );
+    bill.rotation.x = Math.PI / 2;
+    bill.position.set(0, 0.71, 0.26);
+    bodyGroup.add(bill);
+  } else {
+    const nose = new THREE.Mesh(
+      new THREE.SphereGeometry(0.032, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
+    );
+    nose.position.set(0, 0.72, 0.23);
+    bodyGroup.add(nose);
+  }
+
+  const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.07, 12), whiteMat);
+  visor.position.y = 0.94;
+  bodyGroup.add(visor);
+
+  const beaconOrb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.085, 8, 8),
+    new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.65,
+      roughness: 0.2,
+    })
+  );
+  beaconOrb.position.set(0, 1.32, 0);
+  root.add(beaconOrb);
+
+  const shadowBlob = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.85, 0.85),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.7 })
+  );
+  shadowBlob.rotation.x = -Math.PI / 2;
+  shadowBlob.position.y = 0.02;
+  root.add(shadowBlob);
+
+  return { id: keeper.id, root, bodyGroup, beaconOrb };
 }
 
 // =========================================================================
@@ -1920,3 +2544,167 @@ export function buildVillageShopBooth(): { group: THREE.Group; coinSign: THREE.M
   return { group, coinSign };
 }
 
+// =========================================================================
+// LIVING WORLD EXTRAS: HOT-AIR BALLOON, CRUISING LAGOON SAILBOAT & HUB SIGNPOSTS
+// =========================================================================
+export function buildSkyHotAirBalloon(): {
+  group: THREE.Group;
+  burnerGlowMat: THREE.MeshStandardMaterial;
+} {
+  const group = new THREE.Group();
+
+  // Multi-band colorful envelope
+  const bandColors = [0xf43f5e, 0xfacc15, 0x38bdf8, 0x34d399];
+  const crown = new THREE.Mesh(
+    new THREE.SphereGeometry(1.05, 18, 14),
+    new THREE.MeshStandardMaterial({ color: bandColors[0], roughness: 0.5 })
+  );
+  crown.scale.set(1, 1.18, 1);
+  crown.position.y = 2.15;
+  crown.castShadow = true;
+  group.add(crown);
+
+  const belt = new THREE.Mesh(
+    new THREE.TorusGeometry(0.99, 0.12, 10, 24),
+    new THREE.MeshStandardMaterial({ color: bandColors[1], roughness: 0.45 })
+  );
+  belt.rotation.x = Math.PI / 2;
+  belt.position.y = 2.18;
+  group.add(belt);
+
+  const lowerBelt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.84, 0.46, 0.68, 16),
+    new THREE.MeshStandardMaterial({ color: bandColors[2], roughness: 0.5 })
+  );
+  lowerBelt.position.y = 1.32;
+  group.add(lowerBelt);
+
+  const rimRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.46, 0.05, 8, 16),
+    new THREE.MeshStandardMaterial({ color: bandColors[3], roughness: 0.45 })
+  );
+  rimRing.rotation.x = Math.PI / 2;
+  rimRing.position.y = 0.98;
+  group.add(rimRing);
+
+  const burnerGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    emissive: 0xf97316,
+    emissiveIntensity: 0.9,
+    roughness: 0.2,
+  });
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), burnerGlowMat);
+  flame.position.y = 0.88;
+  group.add(flame);
+
+  // Suspension ropes
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+  [
+    [-0.24, -0.24],
+    [0.24, -0.24],
+    [-0.24, 0.24],
+    [0.24, 0.24],
+  ].forEach(([rx, rz]) => {
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.64, 6), ropeMat);
+    rope.position.set(rx, 0.66, rz);
+    group.add(rope);
+  });
+
+  // Wicker basket
+  const basket = new THREE.Mesh(
+    new THREE.BoxGeometry(0.56, 0.36, 0.56),
+    new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.78 })
+  );
+  basket.position.y = 0.2;
+  basket.castShadow = true;
+  group.add(basket);
+
+  return { group, burnerGlowMat };
+}
+
+export function buildLagoonSailboat(): THREE.Group {
+  const group = new THREE.Group();
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 });
+  const sailMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.42 });
+  const pennantMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.4 });
+
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 1.55), hullMat);
+  hull.position.y = 0.12;
+  hull.castShadow = true;
+  group.add(hull);
+
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.6, 4), hullMat);
+  bow.rotation.x = Math.PI / 2;
+  bow.rotation.y = Math.PI / 4;
+  bow.scale.set(0.95, 0.55, 1);
+  bow.position.set(0, 0.14, 0.98);
+  group.add(bow);
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.06, 1.36), trimMat);
+  deck.position.y = 0.28;
+  group.add(deck);
+
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.45, 8), trimMat);
+  mast.position.set(0, 0.98, 0.05);
+  group.add(mast);
+
+  const mainSail = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.1, 3), sailMat);
+  mainSail.scale.set(0.16, 1, 1.08);
+  mainSail.position.set(0.04, 1.02, -0.08);
+  group.add(mainSail);
+
+  const flag = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, 0.34), pennantMat);
+  flag.position.set(0, 1.66, -0.14);
+  group.add(flag);
+
+  return group;
+}
+
+export function buildHubDirectionSignpost(
+  destinations: Array<{ targetX: number; targetZ: number; colorHex: number }>
+): THREE.Group {
+  const group = new THREE.Group();
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.78 });
+  const signWoodMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.55 });
+
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 1.55, 10), postMat);
+  post.position.y = 0.77;
+  post.castShadow = true;
+  group.add(post);
+
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.13, 10, 10),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.55 })
+  );
+  cap.position.y = 1.58;
+  group.add(cap);
+
+  destinations.forEach((dest, idx) => {
+    const yaw = Math.atan2(dest.targetX, dest.targetZ);
+    const armHolder = new THREE.Group();
+    armHolder.position.y = 1.38 - idx * 0.16;
+    armHolder.rotation.y = yaw;
+
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.11, 0.52), signWoodMat);
+    plank.position.set(0, 0, 0.24);
+    armHolder.add(plank);
+
+    const tipGem = new THREE.Mesh(
+      new THREE.ConeGeometry(0.09, 0.18, 6),
+      new THREE.MeshStandardMaterial({
+        color: dest.colorHex,
+        emissive: dest.colorHex,
+        emissiveIntensity: 0.35,
+        roughness: 0.3,
+      })
+    );
+    tipGem.rotation.x = Math.PI / 2;
+    tipGem.position.set(0, 0, 0.54);
+    armHolder.add(tipGem);
+
+    group.add(armHolder);
+  });
+
+  return group;
+}

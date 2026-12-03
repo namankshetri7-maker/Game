@@ -417,7 +417,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                 soundEngine.playPop();
                 onOpenManager();
               }}
-              className="px-4 py-2.5 rounded-full border-2 border-sky-200 bg-white hover:border-sky-400 hover:bg-sky-50 text-[#0F294A] font-fun font-bold text-xs flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0"
+              className="px-4 py-2.5 rounded-xl border-2 border-sky-200 bg-white hover:border-sky-400 hover:bg-sky-50 text-[#0F294A] font-fun font-bold text-xs flex items-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-sky-600" />
               <span>Manage Catalog</span>
@@ -429,13 +429,10 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                 soundEngine.playPop();
                 onOpenBag();
               }}
-              className="px-4 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-fun font-bold text-xs shadow-sm flex items-center gap-2 transition active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+              className="px-4 py-2.5 rounded-xl bg-[#0F294A] hover:bg-sky-900 text-white font-fun font-bold text-xs shadow-sm flex items-center gap-2 transition active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>Saved Bag</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-amber-300 text-amber-950 font-mono font-bold text-[11px] tabular-nums">
-                {bagIds.length}
-              </span>
+              <ShoppingBag className="w-3.5 h-3.5 text-amber-300" />
+              <span>Saved Bag ({bagIds.length})</span>
             </button>
           </div>
         </div>
@@ -499,19 +496,19 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
           </div>
         </div>
 
-        {/* Friendly Rounded Search, Age, Format & Sort Toolbar */}
-        <div className="bg-white rounded-3xl border-2 border-sky-100 p-3.5 sm:p-4 shadow-xs mb-8 space-y-3">
+        {/* Clean Storefront Search, Age, Format & Sort Toolbar */}
+        <div className="bg-white rounded-2xl border-2 border-sky-200/80 p-3.5 sm:p-4 shadow-xs mb-8 space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
             {/* Search Input */}
             <div className="lg:col-span-5 relative">
-              <Search className="w-4 h-4 text-sky-600 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-sky-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 aria-label="Search store products"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search colouring books, Mia workbook, 2027 calendar..."
-                className="w-full h-11 pl-11 pr-9 rounded-full bg-[#F4FAFF] border border-sky-200 text-sm text-[#0F294A] placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition"
+                className="w-full h-11 pl-10 pr-9 rounded-xl bg-[#F4FAFF] border border-sky-200 text-sm text-[#0F294A] placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-sky-500 focus:ring-2 focus:ring-sky-100 transition"
               />
               {searchQuery && (
                 <button
@@ -540,7 +537,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                   soundEngine.playPop();
                   setAgeGroup(e.target.value as StoreAgeFilter);
                 }}
-                className="w-full h-11 px-4 rounded-full bg-white border border-sky-200 hover:border-sky-400 text-xs sm:text-sm font-semibold text-[#0F294A] focus:outline-none focus:border-sky-500 cursor-pointer transition"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-sky-200 hover:border-sky-400 text-xs sm:text-sm font-semibold text-[#0F294A] focus:outline-none focus:border-sky-500 cursor-pointer transition"
               >
                 <option value="All">All Ages (3–8)</option>
                 <option value="3-5">Ages 3–5 (Preschool)</option>
@@ -560,7 +557,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                   soundEngine.playPop();
                   setFormatFilter(e.target.value as StoreFormatFilter);
                 }}
-                className="w-full h-11 px-4 rounded-full bg-white border border-sky-200 hover:border-sky-400 text-xs sm:text-sm font-semibold text-[#0F294A] focus:outline-none focus:border-sky-500 cursor-pointer transition"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-sky-200 hover:border-sky-400 text-xs sm:text-sm font-semibold text-[#0F294A] focus:outline-none focus:border-sky-500 cursor-pointer transition"
               >
                 <option value="All">All Formats</option>
                 <option value="app">Offline Interactive App</option>
@@ -580,7 +577,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                   soundEngine.playPop();
                   setSortBy(e.target.value as StoreSortOption);
                 }}
-                className="w-full h-11 px-4 rounded-full bg-white border border-sky-200 hover:border-sky-400 text-xs sm:text-sm font-semibold text-[#0F294A] focus:outline-none focus:border-sky-500 cursor-pointer transition"
+                className="w-full h-11 px-3.5 rounded-xl bg-white border border-sky-200 hover:border-sky-400 text-xs sm:text-sm font-semibold text-[#0F294A] focus:outline-none focus:border-sky-500 cursor-pointer transition"
               >
                 <option value="featured">Sort: Featured</option>
                 <option value="name_asc">Name: A to Z</option>
@@ -797,7 +794,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => soundEngine.playPop()}
-                    className="px-6 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-sm shadow-xs border-b-2 border-amber-500/70 flex items-center justify-center gap-2 transition active:scale-95 whitespace-nowrap shrink-0"
+                    className="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-sm shadow-xs border-b-2 border-amber-500/70 flex items-center justify-center gap-2 transition active:scale-95 whitespace-nowrap shrink-0"
                   >
                     <span>{featuredApp.buttonLabel || 'Download Now'}</span>
                     <ExternalLink className="w-4 h-4" />
@@ -809,7 +806,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                       soundEngine.playPop();
                       onViewProduct(featuredApp.slug);
                     }}
-                    className="px-5 py-3 rounded-full border-2 border-sky-200 bg-white hover:border-sky-400 text-[#0F294A] font-fun font-bold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap shrink-0"
+                    className="px-5 py-3 rounded-xl border-2 border-sky-200 bg-white hover:border-sky-400 text-[#0F294A] font-fun font-bold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap shrink-0"
                   >
                     View Details
                   </button>
@@ -820,7 +817,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                       soundEngine.playPop();
                       onToggleBagItem(featuredApp.id);
                     }}
-                    className={`px-4 py-3 rounded-full border-2 font-fun font-bold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`px-4 py-3 rounded-xl border-2 font-fun font-bold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
                       isFeaturedInBag
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                         : 'bg-sky-50/70 border-sky-200 hover:border-sky-300 text-[#0F294A]'
@@ -860,7 +857,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-5 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white font-fun font-bold text-xs cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-fun font-bold text-xs cursor-pointer"
               >
                 Show All Products
               </button>
@@ -870,7 +867,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                   soundEngine.playPop();
                   onOpenManager();
                 }}
-                className="px-5 py-2.5 rounded-full border-2 border-sky-200 bg-white hover:bg-sky-50 text-[#0F294A] font-fun font-bold text-xs cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border-2 border-sky-200 bg-white hover:bg-sky-50 text-[#0F294A] font-fun font-bold text-xs cursor-pointer"
               >
                 Manage Catalog
               </button>
@@ -887,7 +884,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
               return (
                 <article
                   key={product.id}
-                  className="bg-white rounded-3xl border-2 border-sky-100 hover:border-amber-300 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col group"
+                  className="bg-white rounded-2xl border-2 border-sky-100 hover:border-amber-300 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden flex flex-col group"
                 >
                   {/* Pastel Stage + Multi-Image Switcher + Floating Favorite Button */}
                   <div className="relative">
@@ -914,7 +911,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                       }}
                       aria-label={isSaved ? `Remove ${product.name} from Saved Bag` : `Save ${product.name} to Bag`}
                       title={isSaved ? 'Saved in Bag' : 'Save to Bag'}
-                      className={`absolute top-3 right-3 w-9 h-9 rounded-full border shadow-sm flex items-center justify-center transition-all duration-200 cursor-pointer z-10 ${
+                      className={`absolute top-3 right-3 w-9 h-9 rounded-xl border shadow-sm flex items-center justify-center transition-all duration-200 cursor-pointer z-10 ${
                         isSaved
                           ? 'bg-rose-50 border-rose-300 text-rose-600 opacity-100 scale-100'
                           : 'bg-white/95 border-sky-200 text-slate-700 hover:text-rose-600 hover:border-rose-300 sm:opacity-0 sm:group-hover:opacity-100'
@@ -991,7 +988,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => soundEngine.playPop()}
-                          className="flex-1 py-2.5 px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-xs sm:text-sm border-b-2 border-amber-500/70 flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 shadow-xs"
+                          className="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-xs sm:text-sm border-b-2 border-amber-500/70 flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0 shadow-xs"
                         >
                           <span>{product.buttonLabel || 'Buy Now'}</span>
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -1003,7 +1000,7 @@ export const StoreSection: React.FC<StoreSectionProps> = ({
                             soundEngine.playPop();
                             onToggleBagItem(product.id);
                           }}
-                          className={`py-2.5 px-3.5 rounded-full border-2 font-fun font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                          className={`py-2.5 px-3.5 rounded-xl border-2 font-fun font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
                             isSaved
                               ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                               : 'bg-sky-50/70 border-sky-200 hover:border-sky-400 text-[#0F294A]'

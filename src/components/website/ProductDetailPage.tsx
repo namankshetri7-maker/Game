@@ -165,7 +165,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left: Product Cover / Screenshot Gallery */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
             <div
               className={`w-full ${galleryAspect} rounded-3xl overflow-hidden ${activeRoomTheme.stageBgClass} border-2 ${activeRoomTheme.stageBorderClass} shadow-sm p-4 flex items-center justify-center transition-colors duration-300`}
             >
@@ -329,6 +329,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               </div>
             )}
 
+            {/* Quick Learning Spec Matrix */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-[#F8FCFF] rounded-2xl border border-sky-200/70 p-3.5 text-xs">
+              <div>
+                <span className="block text-[10px] uppercase tracking-wider font-bold text-slate-500">Recommended Age</span>
+                <span className="font-bold text-[#0F294A]">{product.ageRange || 'Ages 3–8'}</span>
+              </div>
+              <div>
+                <span className="block text-[10px] uppercase tracking-wider font-bold text-slate-500">Format</span>
+                <span className="font-bold text-[#0F294A]">{product.format || 'Digital PDF Printable'}</span>
+              </div>
+              <div>
+                <span className="block text-[10px] uppercase tracking-wider font-bold text-slate-500">Delivery</span>
+                <span className="font-bold text-emerald-700">Instant Access</span>
+              </div>
+            </div>
+
             {/* Primary Marketplace Redirect + Bag Actions */}
             <div className="pt-4 border-t border-sky-100 space-y-4">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -337,7 +353,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => soundEngine.playPop()}
-                  className="flex-1 py-3.5 px-6 rounded-full bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-sm sm:text-base border-b-2 border-amber-500/70 shadow-xs flex items-center justify-center gap-2 transition active:scale-95 whitespace-nowrap"
+                  className="flex-1 py-3.5 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-fun font-black text-sm sm:text-base border-b-2 border-amber-500/70 shadow-xs flex items-center justify-center gap-2 transition active:scale-95 whitespace-nowrap"
                 >
                   <span>{buyButtonLabel}</span>
                   <ExternalLink className="w-4 h-4" />
@@ -349,7 +365,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     soundEngine.playPop();
                     onToggleBagItem(product.id);
                   }}
-                  className={`py-3.5 px-6 rounded-full border-2 font-fun font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`py-3.5 px-6 rounded-xl border-2 font-fun font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap shrink-0 ${
                     isSaved
                       ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                       : 'bg-sky-50/70 border-sky-200 hover:border-sky-400 text-[#0F294A]'

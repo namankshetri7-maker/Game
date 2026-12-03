@@ -269,7 +269,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               Dive Into the 3D Wonder World Islands
             </h2>
             <p className="text-xs sm:text-base text-slate-600 mt-1.5 sm:mt-2 leading-relaxed">
-              Orbit the archipelago or tap Dive Into World to walk Wonder Bunny across rainbow bridges, visit exact game landmarks (Dino Addition, Word Builder Bee, Earth Globe, Animal Science, Logic Maze), collect golden stars, and switch ages 3–8 in real time.
+              Orbit the archipelago or dive as Wonder Bunny to walk and drive across rainbow bridges, use the live Island Radar &amp; Next Star compass, chat with island keepers, build your cozy cottage, and switch ages 3–8 in real time.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">

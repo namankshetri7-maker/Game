@@ -72,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="sticky top-0 z-[100] bg-white/95 backdrop-blur-xl border-b-2 border-sky-200 font-body shadow-xs pt-[env(safe-area-inset-top)]">
       {/* Top-of-Website Pick Room Colour Strip */}
       <div className={`${activeRoomTheme.pageBgClass} border-b border-sky-200/70 transition-colors duration-300`}>
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-1 sm:py-1.5 flex items-center justify-between gap-1.5 sm:gap-2 text-[11px] sm:text-xs">
           <span className="hidden sm:inline font-semibold text-slate-600 whitespace-nowrap">
             Ad-Free Early Learning · Ages 3–8 · 100% Offline App &amp; Printables
           </span>
@@ -101,12 +101,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                     aria-label={`Pick room colour: ${theme.name}`}
                     aria-pressed={isActive}
                     title={theme.name}
-                    className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
+                    className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
                       isActive ? 'scale-110' : 'hover:scale-105'
                     }`}
                   >
                     <span
-                      className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full border border-slate-300 shadow-xs flex items-center justify-center ${
+                      className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-slate-300 shadow-xs flex items-center justify-center ${
                         isActive ? `ring-2 ring-offset-1 ${theme.ringClass}` : ''
                       }`}
                       style={{ backgroundColor: theme.swatchHex }}
@@ -121,12 +121,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto h-14 sm:h-16 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-3 lg:gap-8">
+      <div className="max-w-7xl mx-auto h-12 sm:h-16 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-3 lg:gap-8">
         {/* Zone 1: Circular Explorer Home Emblem */}
         <a
           href={getRoutePath('home')}
           onClick={(e) => handleLinkClick(e, 'home')}
-          className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] shrink-0 active:scale-95 transition cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] shrink-0 active:scale-95 transition cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
           aria-label="Home"
           title="Back to Home"
         >

@@ -81,6 +81,28 @@ export const StorePage: React.FC<StorePageProps> = ({
         </div>
       </div>
 
+      {/* Kids Learning Shop Highlights Strip */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 pb-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-fun">
+          <div className="bg-white/95 rounded-2xl border border-sky-200 px-4 py-3">
+            <span className="block font-black text-[#0F294A]">8 Learning Products</span>
+            <span className="text-slate-600 font-semibold">Workbooks, Colouring &amp; App</span>
+          </div>
+          <div className="bg-white/95 rounded-2xl border border-sky-200 px-4 py-3">
+            <span className="block font-black text-[#0F294A]">Ages 3–5 &amp; 6–8</span>
+            <span className="text-slate-600 font-semibold">Preschool to Grade 2</span>
+          </div>
+          <div className="bg-white/95 rounded-2xl border border-sky-200 px-4 py-3">
+            <span className="block font-black text-[#0F294A]">300 DPI Printables</span>
+            <span className="text-slate-600 font-semibold">A4 &amp; US Letter Home/Class</span>
+          </div>
+          <div className="bg-white/95 rounded-2xl border border-sky-200 px-4 py-3">
+            <span className="block font-black text-[#0F294A]">One-Time Access</span>
+            <span className="text-slate-600 font-semibold">Zero Subscriptions or Ads</span>
+          </div>
+        </div>
+      </div>
+
       <StoreSection
         products={products}
         allProductsWithInactive={allProductsWithInactive}

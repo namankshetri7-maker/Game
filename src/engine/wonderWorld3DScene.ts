@@ -15,7 +15,11 @@ import {
   BunnyCreationType,
   BunnyNpcId,
   BunnyVehicleType,
+  DATE_SPOTS,
+  DateSpotId,
+  ISLAND_SHOPKEEPERS,
   PlacedBunnyCreation,
+  ShopkeeperId,
   WorldTimeOfDay,
 } from '../data/bunnySandboxState';
 import {
@@ -25,11 +29,15 @@ import {
   buildBunnyHoverRig,
   buildBunnyScooterRig,
   buildGeographyIsland,
+  buildHubDirectionSignpost,
+  buildIslandShopBooth,
+  buildLagoonSailboat,
   buildLogicBrainIsland,
   buildMathMagicIsland,
   buildNpcCharacterRig,
   buildPhonicsJungleIsland,
-  buildVillageShopBooth,
+  buildShopkeeperRig,
+  buildSkyHotAirBalloon,
   buildWonderBunnyAvatar,
   CollectibleStarRef,
   CreationMeshInstance,
@@ -37,6 +45,7 @@ import {
   createStarShape,
   IslandGroupResult,
   NpcCharacterRig,
+  ShopkeeperRig,
   VehicleRigResult,
 } from './wonderIslandBuilders';
 
@@ -57,7 +66,9 @@ export interface ProximityDiscovery {
   nearCreationType?: BunnyCreationType | null;
   nearPortal?: boolean;
   nearNpcId?: BunnyNpcId | null;
+  nearShopkeeperId?: ShopkeeperId | null;
   nearShop?: boolean;
+  nearShopWorldId?: SimulatorFocusId | null;
 }
 
 export interface FloatingWorldAnchor {
@@ -74,6 +85,28 @@ export interface BuildPreviewStatus {
   snapEnabled: boolean;
   removeMode: boolean;
   angleDeg: number;
+}
+
+export type ExploreCameraStyle = 'close' | 'scenic';
+
+export interface MinimapStarDot {
+  id: string;
+  x: number;
+  z: number;
+  collected: boolean;
+}
+
+export interface MinimapTelemetry {
+  bunnyX: number;
+  bunnyZ: number;
+  bunnyYaw: number;
+  currentWorldId: SimulatorFocusId;
+  isNavigating: boolean;
+  targetX: number;
+  targetZ: number;
+  nearestStarDist: number;
+  nearestStarWorldId: string | null;
+  stars: MinimapStarDot[];
 }
 
 interface IslandSpec {
@@ -164,6 +197,57 @@ const BRIDGE_LINKS: Array<[ [number, number], [number, number], number ]> = [
   [[0, -11.8], [6.8, -7.8], 0xf97316],
   [[6.8, -7.8], [10.5, 5.2], 0xa855f7],
 ];
+
+const WORLD_GRAPH: Record<SimulatorFocusId, SimulatorFocusId[]> = {
+  overview: ['world_math', 'world_phonics', 'world_geography', 'world_science', 'world_logic'],
+  world_math: ['world_phonics', 'overview'],
+  world_phonics: ['world_math', 'world_geography', 'overview'],
+  world_geography: ['world_phonics', 'world_science', 'overview'],
+  world_science: ['world_geography', 'world_logic', 'overview'],
+  world_logic: ['world_science', 'overview'],
+};
+
+function getNodeCenter(id: SimulatorFocusId): [number, number] {
+  if (id === 'overview') return [0, 0];
+  const spec = ISLAND_SPECS.find((s) => s.id === id);
+  return spec ? spec.center : [0, 0];
+}
+
+function getNearestGraphNode(x: number, z: number): SimulatorFocusId {
+  let bestId: SimulatorFocusId = 'overview';
+  let bestDist = Math.hypot(x, z);
+  for (const spec of ISLAND_SPECS) {
+    const d = Math.hypot(x - spec.center[0], z - spec.center[1]);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = spec.id;
+    }
+  }
+  return bestId;
+}
+
+function computeShortestNodeHopPath(
+  fromNode: SimulatorFocusId,
+  toNode: SimulatorFocusId
+): SimulatorFocusId[] {
+  if (fromNode === toNode) return [];
+  const queue: SimulatorFocusId[][] = [[fromNode]];
+  const visited = new Set<SimulatorFocusId>([fromNode]);
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    const tail = path[path.length - 1];
+    for (const neighbor of WORLD_GRAPH[tail] || []) {
+      if (neighbor === toNode) {
+        return [...path.slice(1), neighbor];
+      }
+      if (!visited.has(neighbor)) {
+        visited.add(neighbor);
+        queue.push([...path, neighbor]);
+      }
+    }
+  }
+  return ['overview', toNode];
+}
 
 interface CameraPreset {
   position: [number, number, number];
@@ -317,10 +401,16 @@ export interface WonderWorld3DController {
   setRoomTheme: (theme: RoomColourTheme) => void;
   setAutoRotate: (enabled: boolean) => void;
   setExploreMode: (enabled: boolean) => void;
+  setExploreCameraStyle: (style: ExploreCameraStyle) => void;
   diveIntoWorld: (worldId: SimulatorFocusId) => void;
   navigateToWorld: (worldId: SimulatorFocusId) => void;
   navigateToNpc: (npcId: BunnyNpcId) => void;
-  navigateToShop: () => void;
+  navigateToShop: (worldId?: SimulatorFocusId) => void;
+  talkToShopkeeper: (keeperId: ShopkeeperId) => void;
+  setDateMode: (enabled: boolean) => void;
+  navigateToDateSpot: (spotId: DateSpotId) => void;
+  navigateToNearestStar: () => boolean;
+  cancelNavigation: () => void;
   setMoveInput: (x: number, z: number) => void;
   triggerJump: () => void;
   triggerBoost: () => void;
@@ -365,8 +455,11 @@ export interface WonderWorld3DOptions {
     reward?: { coins?: number; hearts?: number; gifts?: number }
   ) => void;
   onNpcTalkRequest?: (npcId: BunnyNpcId) => void;
-  onShopOpenRequest?: () => void;
+  onShopOpenRequest?: (worldId?: SimulatorFocusId) => void;
+  onShopkeeperTalkRequest?: (keeperId: ShopkeeperId) => void;
+  onDateArrive?: (spotId: DateSpotId) => void;
   onSyncFloatingAnchors?: (anchors: FloatingWorldAnchor[]) => void;
+  onMinimapUpdate?: (telemetry: MinimapTelemetry) => void;
   onContextLost?: () => void;
 }
 
@@ -392,7 +485,10 @@ export function mountWonderWorld3DSimulator(
     onWorldInteract,
     onNpcTalkRequest,
     onShopOpenRequest,
+    onShopkeeperTalkRequest,
+    onDateArrive,
     onSyncFloatingAnchors,
+    onMinimapUpdate,
     onContextLost,
   } = options;
 
@@ -623,6 +719,17 @@ export function mountWonderWorld3DSimulator(
   hubGroup.add(hubHitbox);
   pickTargets.push(hubHitbox);
 
+  // Hub Directional Signpost pointing cleanly toward all 5 worlds
+  const hubSignpost = buildHubDirectionSignpost([
+    { targetX: -10.5, targetZ: 5.2, colorHex: 0x3b82f6 },
+    { targetX: -6.8, targetZ: -7.8, colorHex: 0x10b981 },
+    { targetX: 0, targetZ: -11.8, colorHex: 0xf59e0b },
+    { targetX: 6.8, targetZ: -7.8, colorHex: 0xec4899 },
+    { targetX: 10.5, targetZ: 5.2, colorHex: 0x8b5cf6 },
+  ]);
+  hubSignpost.position.set(2.35, HUB_HEIGHT + 0.05, -0.85);
+  hubGroup.add(hubSignpost);
+
   // =========================================================================
   // ARCHED WOODEN RAINBOW BRIDGES CONNECTING ARCHIPELAGO
   // =========================================================================
@@ -828,6 +935,17 @@ export function mountWonderWorld3DSimulator(
     mesh.position.set(sp.pos[0], sy, sp.pos[1]);
     mesh.castShadow = true;
     scene.add(mesh);
+
+    // Clickable invisible pick sphere on Layer 1 so tapping a star navigates Bunny straight to it
+    const starPick = new THREE.Mesh(
+      new THREE.SphereGeometry(0.65, 8, 8),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    starPick.layers.set(1);
+    starPick.userData.starIndex = idx;
+    mesh.add(starPick);
+    pickTargets.push(starPick);
+
     collectibles.push({
       id: `star_${idx}`,
       mesh,
@@ -838,7 +956,7 @@ export function mountWonderWorld3DSimulator(
   });
 
   // =========================================================================
-  // FLUFFY SKY CLOUDS & DISTANT FLOATING BALLOON
+  // FLUFFY SKY CLOUDS, CRUISING HOT-AIR BALLOON, LAGOON SAILBOAT & FIREFLIES
   // =========================================================================
   const cloudGroups: THREE.Group[] = [];
   const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0 });
@@ -867,6 +985,46 @@ export function mountWonderWorld3DSimulator(
     cloudGroups.push(cg);
   }
 
+  const skyBalloon = buildSkyHotAirBalloon();
+  skyBalloon.group.position.set(-14, 7.6, -4);
+  scene.add(skyBalloon.group);
+
+  const lagoonSailboat = buildLagoonSailboat();
+  lagoonSailboat.position.set(14.5, 0.02, -12.5);
+  scene.add(lagoonSailboat);
+
+  // Ambient Night/Sunset Fireflies (InstancedMesh with computeBoundingSphere)
+  const fireflyGeo = new THREE.SphereGeometry(0.075, 6, 6);
+  const fireflyMat = new THREE.MeshBasicMaterial({
+    color: 0xfef08a,
+    transparent: true,
+    opacity: 0,
+  });
+  const fireflyCount = 32;
+  const fireflyInstanced = new THREE.InstancedMesh(fireflyGeo, fireflyMat, fireflyCount);
+  const fireflyDummy = new THREE.Object3D();
+  const fireflySeeds = Array.from({ length: fireflyCount }, (_, i) => {
+    const spec = ISLAND_SPECS[i % ISLAND_SPECS.length];
+    const angle = (i * 1.97) % (Math.PI * 2);
+    const radius = 1.6 + (i % 5) * 0.45;
+    return {
+      cx: i % 6 === 0 ? 0 : spec.center[0],
+      cz: i % 6 === 0 ? 0 : spec.center[1],
+      angle,
+      radius,
+      phase: i * 0.73,
+    };
+  });
+  fireflySeeds.forEach((f, i) => {
+    fireflyDummy.position.set(f.cx + Math.cos(f.angle) * f.radius, 1.5, f.cz + Math.sin(f.angle) * f.radius);
+    fireflyDummy.updateMatrix();
+    fireflyInstanced.setMatrixAt(i, fireflyDummy.matrix);
+  });
+  fireflyInstanced.instanceMatrix.needsUpdate = true;
+  fireflyInstanced.computeBoundingSphere();
+  fireflyInstanced.visible = false;
+  scene.add(fireflyInstanced);
+
   // =========================================================================
   // WONDER BUNNY EXPLORER AVATAR, DRIVABLE VEHICLES & TAP-TO-WALK RING
   // =========================================================================
@@ -885,24 +1043,60 @@ export function mountWonderWorld3DSimulator(
   bunny.root.add(hoverRig.group);
 
   // =========================================================================
-  // CENTRAL HUB WONDER VILLAGE SHOP BOOTH & 6 INTERACTIVE NPC FRIENDS
+  // ALL 6 ISLAND VILLAGE SHOPS, SHOPKEEPERS & 6 INTERACTIVE NPC FRIENDS
   // =========================================================================
-  const shopCoords: [number, number] = [-2.25, -1.65];
-  const shopY = getTerrainHeightAt(shopCoords[0], shopCoords[1]);
-  const shopBooth = buildVillageShopBooth();
-  shopBooth.group.position.set(shopCoords[0], shopY, shopCoords[1]);
-  shopBooth.group.rotation.y = 0.65;
-  scene.add(shopBooth.group);
+  interface ShopEntry {
+    meta: (typeof ISLAND_SHOPKEEPERS)[number];
+    booth: { group: THREE.Group; coinSign: THREE.Mesh };
+    keeperRig: ShopkeeperRig;
+    boothPos: THREE.Vector3;
+    keeperHomeYaw: number;
+  }
 
-  const shopHitbox = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.05, 1.05, 2.2, 12),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-  );
-  shopHitbox.position.set(shopCoords[0], shopY + 1.0, shopCoords[1]);
-  shopHitbox.layers.set(1);
-  shopHitbox.userData.shopTrigger = true;
-  scene.add(shopHitbox);
-  pickTargets.push(shopHitbox);
+  const shopEntries: ShopEntry[] = ISLAND_SHOPKEEPERS.map((keeper) => {
+    const sy = getTerrainHeightAt(keeper.boothPos[0], keeper.boothPos[1]);
+    const booth = buildIslandShopBooth(keeper.accentHex, keeper.stripeHex);
+    booth.group.position.set(keeper.boothPos[0], sy, keeper.boothPos[1]);
+    booth.group.rotation.y = keeper.boothRotY;
+    scene.add(booth.group);
+
+    const shopHit = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.05, 1.05, 2.2, 12),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    shopHit.position.set(keeper.boothPos[0], sy + 1.0, keeper.boothPos[1]);
+    shopHit.layers.set(1);
+    shopHit.userData.shopTrigger = true;
+    shopHit.userData.shopWorldId = keeper.worldId;
+    scene.add(shopHit);
+    pickTargets.push(shopHit);
+
+    const keeperRig = buildShopkeeperRig(keeper, shadowTex);
+    const kx = keeper.boothPos[0] + keeper.keeperOffset[0];
+    const kz = keeper.boothPos[1] + keeper.keeperOffset[1];
+    const ky = getTerrainHeightAt(kx, kz);
+    keeperRig.root.position.set(kx, ky, kz);
+    keeperRig.root.rotation.y = keeper.boothRotY;
+    scene.add(keeperRig.root);
+
+    const keeperHit = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.55, 1.65, 10),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    keeperHit.position.y = 0.8;
+    keeperHit.layers.set(1);
+    keeperHit.userData.shopkeeperId = keeper.id;
+    keeperRig.root.add(keeperHit);
+    pickTargets.push(keeperHit);
+
+    return {
+      meta: keeper,
+      booth,
+      keeperRig,
+      boothPos: new THREE.Vector3(keeper.boothPos[0], sy, keeper.boothPos[1]),
+      keeperHomeYaw: keeper.boothRotY,
+    };
+  });
 
   interface NpcEntry {
     meta: (typeof BUNNY_NPCS)[number];
@@ -951,7 +1145,7 @@ export function mountWonderWorld3DSimulator(
   scene.add(waypointRing);
 
   // =========================================================================
-  // BUILDABLE LIVING BUNNY CREATIONS LAYER (Persisted Across Sessions)
+  // BUILDABLE LIVING BUNNY CREATIONS LAYER (Houses, Own Shops & Custom Islands)
   // =========================================================================
   const creationsGroup = new THREE.Group();
   scene.add(creationsGroup);
@@ -962,6 +1156,22 @@ export function mountWonderWorld3DSimulator(
     spawnProgress: number;
   }
   const renderedCreations: RenderedCreation[] = [];
+
+  const getDynamicTerrainHeightAt = (x: number, z: number): number => {
+    let maxY = getTerrainHeightAt(x, z);
+    for (let i = 0; i < renderedCreations.length; i++) {
+      const rc = renderedCreations[i];
+      if (rc.data.type !== 'custom_island') continue;
+      const d = Math.hypot(x - rc.data.x, z - rc.data.z);
+      if (d <= 2.15) {
+        maxY = Math.max(maxY, 0.79);
+      } else if (d <= 2.65) {
+        const t = (d - 2.15) / (2.65 - 2.15);
+        maxY = Math.max(maxY, THREE.MathUtils.lerp(0.75, -0.15, t));
+      }
+    }
+    return maxY;
+  };
 
   const detectNearestWorldId = (x: number, z: number): SimulatorFocusId => {
     for (const spec of ISLAND_SPECS) {
@@ -988,6 +1198,9 @@ export function mountWonderWorld3DSimulator(
     inst.group.rotation.y = record.rotationY;
     inst.group.scale.setScalar(animatePopIn ? 0.08 : 1.0);
     creationsGroup.add(inst.group);
+    if (record.type === 'custom_island') {
+      walkTargets.push(inst.group);
+    }
     renderedCreations.push({
       data: record,
       instance: inst,
@@ -999,6 +1212,8 @@ export function mountWonderWorld3DSimulator(
     while (renderedCreations.length > 0) {
       const old = renderedCreations.pop();
       if (old) {
+        const wtIdx = walkTargets.indexOf(old.instance.group);
+        if (wtIdx >= 0) walkTargets.splice(wtIdx, 1);
         creationsGroup.remove(old.instance.group);
         disposeGroupResources(old.instance.group);
       }
@@ -1156,6 +1371,8 @@ export function mountWonderWorld3DSimulator(
 
   let activeVehicle: BunnyVehicleType = initialVehicle;
   let companionFollow = initialCompanionFollow;
+  let dateModeActive = false;
+  let lastDateHeartEmit = 0;
   let hoveredWorld: SimulatorFocusId | null = null;
   let isDisposed = false;
   let frameId = 0;
@@ -1166,6 +1383,8 @@ export function mountWonderWorld3DSimulator(
   let activeRoomSkyHex = initialRoomTheme.threeSkyHex;
   let activeRoomHemiHex = initialRoomTheme.threeHemiSkyHex;
   let isUserDraggingOrbit = false;
+  let exploreCameraStyle: ExploreCameraStyle = 'close';
+  let lastMinimapEmit = 0;
 
   const bunnyPos = bunny.root.position;
   let velX = 0;
@@ -1187,9 +1406,29 @@ export function mountWonderWorld3DSimulator(
   let joyInputZ = 0;
   const pressedKeys = new Set<string>();
 
+  // Pre-allocated Minimap telemetry buffer (zero per-frame GC allocations)
+  const minimapTelemetry: MinimapTelemetry = {
+    bunnyX: 0,
+    bunnyZ: 0,
+    bunnyYaw: Math.PI,
+    currentWorldId: 'overview',
+    isNavigating: false,
+    targetX: 0,
+    targetZ: 0,
+    nearestStarDist: 99,
+    nearestStarWorldId: null,
+    stars: collectibles.map((c) => ({
+      id: c.id,
+      x: c.basePos.x,
+      z: c.basePos.z,
+      collected: false,
+    })),
+  };
+
   const floatingAnchorPool: FloatingWorldAnchor[] = [
     ...npcEntries.map((n) => ({ id: n.meta.id, x: 0, y: 0, visible: false, isNear: false })),
-    { id: 'shop_hub', x: 0, y: 0, visible: false, isNear: false },
+    ...shopEntries.map((s) => ({ id: `shop_${s.meta.worldId}`, x: 0, y: 0, visible: false, isNear: false })),
+    ...shopEntries.map((s) => ({ id: s.meta.id, x: 0, y: 0, visible: false, isNear: false })),
     ...ISLAND_SPECS.map((s) => ({ id: `portal_${s.id}`, x: 0, y: 0, visible: false, isNear: false })),
   ];
 
@@ -1263,21 +1502,53 @@ export function mountWonderWorld3DSimulator(
 
   const evaluateBuildPlacement = (
     rawX: number,
-    rawZ: number
+    rawZ: number,
+    toolType: BunnyCreationType | null = activeBuildTool
   ): { x: number; y: number; z: number; valid: boolean; reason: string } => {
     const gx = buildSnapEnabled ? Math.round(rawX * 2) / 2 : rawX;
     const gz = buildSnapEnabled ? Math.round(rawZ * 2) / 2 : rawZ;
-    const gy = getTerrainHeightAt(gx, gz);
+
+    if (toolType === 'custom_island') {
+      const baseTerrain = getTerrainHeightAt(gx, gz);
+      if (baseTerrain >= 0.05) {
+        return {
+          x: gx,
+          y: 0.02,
+          z: gz,
+          valid: false,
+          reason: 'Move into open blue water away from islands & bridges',
+        };
+      }
+      if (Math.hypot(gx, gz) < HUB_RADIUS + 2.4) {
+        return { x: gx, y: 0.02, z: gz, valid: false, reason: 'Move farther out into lagoon water' };
+      }
+      for (const spec of ISLAND_SPECS) {
+        if (Math.hypot(gx - spec.center[0], gz - spec.center[1]) < spec.radius + 2.3) {
+          return { x: gx, y: 0.02, z: gz, valid: false, reason: 'Leave space around main islands' };
+        }
+      }
+      for (const rc of renderedCreations) {
+        if (rc.data.type === 'custom_island' && Math.hypot(gx - rc.data.x, gz - rc.data.z) < 4.8) {
+          return { x: gx, y: 0.02, z: gz, valid: false, reason: 'Too close to another custom island' };
+        }
+      }
+      return { x: gx, y: 0.02, z: gz, valid: true, reason: 'Ready to create private island!' };
+    }
+
+    const gy = getDynamicTerrainHeightAt(gx, gz);
     if (gy < 0.15) {
-      return { x: gx, y: 0.05, z: gz, valid: false, reason: 'Move onto island land' };
+      return { x: gx, y: 0.05, z: gz, valid: false, reason: 'Move onto island land (or build My Island)' };
     }
     for (const rc of renderedCreations) {
+      if (rc.data.type === 'custom_island') continue; // Allow building House/Shop on top of custom islands!
       if (Math.hypot(gx - rc.data.x, gz - rc.data.z) < 0.95) {
         return { x: gx, y: gy, z: gz, valid: false, reason: 'Too close to another build' };
       }
     }
-    if (Math.hypot(gx - shopCoords[0], gz - shopCoords[1]) < 1.25) {
-      return { x: gx, y: gy, z: gz, valid: false, reason: 'Keep shop entrance clear' };
+    for (const se of shopEntries) {
+      if (Math.hypot(gx - se.boothPos.x, gz - se.boothPos.z) < 1.25) {
+        return { x: gx, y: gy, z: gz, valid: false, reason: 'Keep island shop entrance clear' };
+      }
     }
     return { x: gx, y: gy, z: gz, valid: true, reason: 'Ready to build here' };
   };
@@ -1361,7 +1632,7 @@ export function mountWonderWorld3DSimulator(
     pz: number,
     rotY: number
   ): PlacedBunnyCreation | null => {
-    const check = evaluateBuildPlacement(px, pz);
+    const check = evaluateBuildPlacement(px, pz, type);
     if (!check.valid) return null;
     const record: PlacedBunnyCreation = {
       id: `crt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1383,6 +1654,8 @@ export function mountWonderWorld3DSimulator(
     if (idx < 0 || idx >= renderedCreations.length) return null;
     const [removed] = renderedCreations.splice(idx, 1);
     if (!removed) return null;
+    const wtIdx = walkTargets.indexOf(removed.instance.group);
+    if (wtIdx >= 0) walkTargets.splice(wtIdx, 1);
     creationsGroup.remove(removed.instance.group);
     disposeGroupResources(removed.instance.group);
     triggerBurstAt(removed.data.x, removed.data.y, removed.data.z, 0xfb7185);
@@ -1402,7 +1675,7 @@ export function mountWonderWorld3DSimulator(
     if (exploreMode) {
       if (!setRayFromPointer(e)) return;
 
-      // Check direct clicks on NPCs or Shop Booth first (unless actively bulldozing)
+      // Check direct clicks on NPCs, Shopkeepers, Shop Booths, or Collectible Stars first (unless actively bulldozing)
       if (!buildRemoveMode) {
         pickRaycaster.setFromCamera(_rayMouse, camera);
         const interactiveHits = pickRaycaster.intersectObjects(pickTargets, false);
@@ -1412,9 +1685,20 @@ export function mountWonderWorld3DSimulator(
             onNpcTalkRequest?.(hitObj.userData.npcId as BunnyNpcId);
             return;
           }
-          if (hitObj.userData.shopTrigger) {
-            onShopOpenRequest?.();
+          if (hitObj.userData.shopkeeperId) {
+            onShopkeeperTalkRequest?.(hitObj.userData.shopkeeperId as ShopkeeperId);
             return;
+          }
+          if (hitObj.userData.shopTrigger) {
+            onShopOpenRequest?.((hitObj.userData.shopWorldId as SimulatorFocusId) || 'overview');
+            return;
+          }
+          if (typeof hitObj.userData.starIndex === 'number') {
+            const st = collectibles[hitObj.userData.starIndex];
+            if (st && !st.collected) {
+              routeAlongArchipelago(st.basePos.x, st.basePos.z, st.worldId as SimulatorFocusId);
+              return;
+            }
           }
         }
       }
@@ -1441,8 +1725,10 @@ export function mountWonderWorld3DSimulator(
           return;
         }
 
-        const ty = getTerrainHeightAt(tx, tz);
+        const ty = getDynamicTerrainHeightAt(tx, tz);
         bunnyAnimState = 'none';
+        waypointQueue.length = 0;
+        onRouteArrive = null;
         walkTargetPos = new THREE.Vector3(tx, ty, tz);
         waypointRing.position.set(tx, ty + 0.08, tz);
         waypointRing.visible = true;
@@ -1519,14 +1805,43 @@ export function mountWonderWorld3DSimulator(
     waypointRing.visible = false;
 
     // Position camera smoothly behind Wonder Bunny right away for open-world dive feel
-    const behindDist = (camera.aspect || 1) < 0.85 ? 6.6 : 5.4;
-    const heightOff = (camera.aspect || 1) < 0.85 ? 3.5 : 2.9;
+    const behindDist = ((camera.aspect || 1) < 0.85 ? 6.6 : 5.4) + (exploreCameraStyle === 'scenic' ? 2.4 : 0);
+    const heightOff = ((camera.aspect || 1) < 0.85 ? 3.5 : 2.9) + (exploreCameraStyle === 'scenic' ? 1.5 : 0);
     camera.position.set(
       bunnyPos.x - Math.sin(bunnyYaw) * behindDist,
       bunnyPos.y + heightOff,
       bunnyPos.z - Math.cos(bunnyYaw) * behindDist
     );
     controls.target.set(bunnyPos.x, bunnyPos.y + 0.9, bunnyPos.z);
+  };
+
+  const routeAlongArchipelago = (
+    destX: number,
+    destZ: number,
+    destNodeHint?: SimulatorFocusId,
+    arriveCb?: () => void
+  ) => {
+    if (!exploreMode) setExplore(true);
+    const fromNode = getNearestGraphNode(bunnyPos.x, bunnyPos.z);
+    const toNode = destNodeHint || getNearestGraphNode(destX, destZ);
+    const hopNodes = computeShortestNodeHopPath(fromNode, toNode);
+    waypointQueue.length = 0;
+
+    for (let i = 0; i < hopNodes.length; i++) {
+      const node = hopNodes[i];
+      if (i === hopNodes.length - 1 && node === toNode) continue;
+      const [cx, cz] = getNodeCenter(node);
+      waypointQueue.push(new THREE.Vector3(cx, getTerrainHeightAt(cx, cz), cz));
+    }
+    const finalWp = new THREE.Vector3(destX, getDynamicTerrainHeightAt(destX, destZ), destZ);
+    waypointQueue.push(finalWp);
+
+    walkTargetPos = waypointQueue.shift() || null;
+    if (walkTargetPos) {
+      waypointRing.position.set(walkTargetPos.x, walkTargetPos.y + 0.08, walkTargetPos.z);
+      waypointRing.visible = true;
+    }
+    onRouteArrive = arriveCb || null;
   };
 
   flyTo(initialFocus);
@@ -1685,8 +2000,8 @@ export function mountWonderWorld3DSimulator(
       stridePhase = 0;
     }
 
-    // Terrain Gravity & Grounded Check
-    const groundY = getTerrainHeightAt(bunnyPos.x, bunnyPos.z);
+    // Terrain Gravity & Grounded Check (includes walkable custom islands)
+    const groundY = getDynamicTerrainHeightAt(bunnyPos.x, bunnyPos.z);
     if (!isGrounded || bunnyPos.y > groundY + 0.02) {
       bunnyVertVel -= 15.5 * dt;
       bunnyPos.y += bunnyVertVel * dt;
@@ -1790,12 +2105,12 @@ export function mountWonderWorld3DSimulator(
       }
     }
 
-    // Animate 6 Interactive NPC Friends + Bella Bunny Hang-Out / Car Passenger Ride-Along
+    // Animate 6 Interactive NPC Friends + Bella Bunny Date / Hang-Out / Car Passenger Ride-Along
     npcEntries.forEach((npc, idx) => {
       npc.rig.beaconOrb.rotation.y = elapsed * 2.0 + idx;
-      npc.rig.beaconOrb.position.y = 1.48 + Math.sin(elapsed * 2.6 + idx) * 0.09;
+      npc.rig.beaconOrb.position.y = 1.56 + Math.sin(elapsed * 2.6 + idx) * 0.09;
 
-      if (npc.meta.id === 'npc_bella' && companionFollow && exploreMode) {
+      if (npc.meta.id === 'npc_bella' && (companionFollow || dateModeActive) && exploreMode) {
         if (activeVehicle === 'car') {
           // Sit adorably inside the Roadster passenger seat beside Wonder Bunny
           const off = carRig.passengerSeatOffset;
@@ -1810,29 +2125,43 @@ export function mountWonderWorld3DSimulator(
           npc.rig.beaconOrb.visible = false;
           npc.rig.bodyGroup.position.y = 0;
         } else {
-          // Walk/hop behind Wonder Bunny smoothly across islands & bridges
+          // On Date: Walk/glide closely side-by-side holding hands; otherwise hop warmly right behind
           npc.rig.root.scale.setScalar(1.0);
           npc.rig.ringMesh.visible = true;
           npc.rig.beaconOrb.visible = true;
-          const followDist = 1.28;
-          const targetX = bunnyPos.x - Math.sin(bunnyYaw) * followDist + Math.cos(bunnyYaw) * 0.35;
-          const targetZ = bunnyPos.z - Math.cos(bunnyYaw) * followDist - Math.sin(bunnyYaw) * 0.35;
-          npc.rig.root.position.x = THREE.MathUtils.damp(npc.rig.root.position.x, targetX, 4.8, dt);
-          npc.rig.root.position.z = THREE.MathUtils.damp(npc.rig.root.position.z, targetZ, 4.8, dt);
-          const bellaY = getTerrainHeightAt(npc.rig.root.position.x, npc.rig.root.position.z);
-          npc.rig.root.position.y = THREE.MathUtils.damp(npc.rig.root.position.y, bellaY, 12, dt);
+          const sideOffset = dateModeActive ? 0.72 : 0.35;
+          const backOffset = dateModeActive ? 0.15 : 1.28;
+          const targetX = bunnyPos.x - Math.sin(bunnyYaw) * backOffset + Math.cos(bunnyYaw) * sideOffset;
+          const targetZ = bunnyPos.z - Math.cos(bunnyYaw) * backOffset - Math.sin(bunnyYaw) * sideOffset;
+          npc.rig.root.position.x = THREE.MathUtils.damp(npc.rig.root.position.x, targetX, 6.2, dt);
+          npc.rig.root.position.z = THREE.MathUtils.damp(npc.rig.root.position.z, targetZ, 6.2, dt);
+          const bellaY = getDynamicTerrainHeightAt(npc.rig.root.position.x, npc.rig.root.position.z);
+          npc.rig.root.position.y = THREE.MathUtils.damp(
+            npc.rig.root.position.y,
+            activeVehicle === 'hover' ? bellaY + 0.16 : bellaY,
+            12,
+            dt
+          );
 
-          const toBunnyDist = Math.hypot(
-            bunnyPos.x - npc.rig.root.position.x,
-            bunnyPos.z - npc.rig.root.position.z
+          const toTargetDist = Math.hypot(
+            targetX - npc.rig.root.position.x,
+            targetZ - npc.rig.root.position.z
           );
-          const lookYaw = Math.atan2(
-            bunnyPos.x - npc.rig.root.position.x,
-            bunnyPos.z - npc.rig.root.position.z
-          );
-          npc.rig.root.rotation.y = lookYaw;
+          npc.rig.root.rotation.y = dateModeActive
+            ? bunnyYaw
+            : Math.atan2(
+                bunnyPos.x - npc.rig.root.position.x,
+                bunnyPos.z - npc.rig.root.position.z
+              );
           npc.rig.bodyGroup.position.y =
-            toBunnyDist > 1.45 ? Math.abs(Math.sin(elapsed * 9)) * 0.08 : Math.sin(elapsed * 2.5) * 0.03;
+            toTargetDist > 0.35 || isMoving
+              ? Math.abs(Math.sin(elapsed * 9)) * 0.08
+              : Math.sin(elapsed * 2.5) * 0.03;
+        }
+
+        if (dateModeActive && elapsed - lastDateHeartEmit >= 2.2) {
+          lastDateHeartEmit = elapsed;
+          emitSparkles(npc.rig.root.position.x, npc.rig.root.position.y + 0.65, npc.rig.root.position.z, 0xf472b6);
         }
       } else {
         npc.rig.root.scale.setScalar(1.0);
@@ -1857,6 +2186,24 @@ export function mountWonderWorld3DSimulator(
         } else {
           npc.rig.root.rotation.y = npc.homeYaw;
         }
+      }
+    });
+
+    // Animate all 6 Island Shopkeepers (gentle wave & turn toward Bunny when shopping)
+    shopEntries.forEach((se, idx) => {
+      se.keeperRig.beaconOrb.position.y = 1.32 + Math.sin(elapsed * 2.8 + idx) * 0.06;
+      se.keeperRig.bodyGroup.position.y = Math.sin(elapsed * 2.6 + idx * 0.9) * 0.025;
+      const distShop = Math.hypot(
+        bunnyPos.x - se.keeperRig.root.position.x,
+        bunnyPos.z - se.keeperRig.root.position.z
+      );
+      if (exploreMode && distShop < 3.5) {
+        se.keeperRig.root.rotation.y = Math.atan2(
+          bunnyPos.x - se.keeperRig.root.position.x,
+          bunnyPos.z - se.keeperRig.root.position.z
+        );
+      } else {
+        se.keeperRig.root.rotation.y = se.keeperHomeYaw;
       }
     });
 
@@ -2060,7 +2407,7 @@ export function mountWonderWorld3DSimulator(
       let nearestNpcId: BunnyNpcId | null = null;
       let bestNpcDist = 2.45;
       for (const npc of npcEntries) {
-        if (npc.meta.id === 'npc_bella' && companionFollow) continue;
+        if (npc.meta.id === 'npc_bella' && (companionFollow || dateModeActive)) continue;
         const d = Math.hypot(bunnyPos.x - npc.rig.root.position.x, bunnyPos.z - npc.rig.root.position.z);
         if (d <= bestNpcDist) {
           bestNpcDist = d;
@@ -2068,9 +2415,32 @@ export function mountWonderWorld3DSimulator(
         }
       }
 
-      const nearShop = Math.hypot(bunnyPos.x - shopCoords[0], bunnyPos.z - shopCoords[1]) <= 2.45;
+      let nearShop = false;
+      let nearShopWorldId: SimulatorFocusId | null = null;
+      let bestShopDist = 2.55;
+      for (const se of shopEntries) {
+        const d = Math.hypot(bunnyPos.x - se.boothPos.x, bunnyPos.z - se.boothPos.z);
+        if (d <= bestShopDist) {
+          bestShopDist = d;
+          nearShop = true;
+          nearShopWorldId = se.meta.worldId;
+        }
+      }
 
-      const key = `${activeSpec ? activeSpec.id : 'hub'}_${nearPortal ? 'p' : 'i'}_${nearCreation || 'none'}_${nearestNpcId || 'nonpc'}_${nearShop ? 'shop' : 'noshop'}`;
+      let nearShopkeeperId: ShopkeeperId | null = null;
+      let bestKeeperDist = 2.25;
+      for (const se of shopEntries) {
+        const d = Math.hypot(
+          bunnyPos.x - se.keeperRig.root.position.x,
+          bunnyPos.z - se.keeperRig.root.position.z
+        );
+        if (d <= bestKeeperDist) {
+          bestKeeperDist = d;
+          nearShopkeeperId = se.meta.id;
+        }
+      }
+
+      const key = `${activeSpec ? activeSpec.id : 'hub'}_${nearPortal ? 'p' : 'i'}_${nearCreation || 'none'}_${nearestNpcId || 'nonpc'}_${nearShop ? nearShopWorldId : 'noshop'}_${nearShopkeeperId || 'nokeep'}`;
       if (key !== lastProximityKey) {
         lastProximityKey = key;
         if (activeSpec) {
@@ -2086,15 +2456,19 @@ export function mountWonderWorld3DSimulator(
             nearCreationType: nearCreation,
             nearPortal,
             nearNpcId: nearestNpcId,
+            nearShopkeeperId,
             nearShop,
+            nearShopWorldId,
           });
-        } else if (nearCreation || nearestNpcId || nearShop) {
+        } else if (nearCreation || nearestNpcId || nearShop || nearShopkeeperId) {
           onProximityChange?.({
             worldId: 'overview',
             nearCreationType: nearCreation,
             nearPortal: false,
             nearNpcId: nearestNpcId,
+            nearShopkeeperId,
             nearShop,
+            nearShopWorldId,
           });
         } else {
           onProximityChange?.(null);
@@ -2109,13 +2483,15 @@ export function mountWonderWorld3DSimulator(
       _desiredChasePos.copy(camera.position).sub(controls.target);
       const flatLen = Math.hypot(_desiredChasePos.x, _desiredChasePos.z);
       const vehicleDistBoost = activeVehicle === 'car' ? 0.9 : 0;
-      const targetFlatDist = ((camera.aspect || 1) < 0.85 ? 6.2 : 5.1) + vehicleDistBoost;
+      const scenicDistBoost = exploreCameraStyle === 'scenic' ? 2.6 : 0;
+      const targetFlatDist =
+        ((camera.aspect || 1) < 0.85 ? 6.2 : 5.1) + vehicleDistBoost + scenicDistBoost;
       if (flatLen > 0.01) {
         const scale = THREE.MathUtils.damp(flatLen, targetFlatDist, 4.5, dt) / flatLen;
         _desiredChasePos.x *= scale;
         _desiredChasePos.z *= scale;
       } else {
-        _desiredChasePos.set(0, 2.8, targetFlatDist);
+        _desiredChasePos.set(0, exploreCameraStyle === 'scenic' ? 4.4 : 2.8, targetFlatDist);
       }
 
       const cruisingStraightOrAuto =
@@ -2132,7 +2508,9 @@ export function mountWonderWorld3DSimulator(
         _desiredChasePos.z = Math.cos(blendedAngle) * r;
       }
 
-      _desiredChasePos.y = THREE.MathUtils.clamp(_desiredChasePos.y, 1.8, 6.2);
+      const minY = exploreCameraStyle === 'scenic' ? 3.2 : 1.8;
+      const maxY = exploreCameraStyle === 'scenic' ? 7.4 : 6.2;
+      _desiredChasePos.y = THREE.MathUtils.clamp(_desiredChasePos.y, minY, maxY);
       _desiredChasePos.add(_desiredChaseLook);
 
       controls.target.x = THREE.MathUtils.damp(controls.target.x, _desiredChaseLook.x, 9, dt);
@@ -2210,14 +2588,51 @@ export function mountWonderWorld3DSimulator(
     updateExplorerPhysics(dt, elapsed);
     controls.update();
 
-    // Animate Hub + Shop Sign + Drifting Sky Clouds
+    // Animate Hub + All 6 Island Shop Signs + Drifting Sky Clouds + Hot-Air Balloon + Sailboat + Fireflies
     hubStar.rotation.y = elapsed * 0.9;
     hubStar.position.y = HUB_HEIGHT + 1.05 + Math.sin(elapsed * 1.8) * 0.08;
-    shopBooth.coinSign.rotation.z = elapsed * 1.8;
+    for (let s = 0; s < shopEntries.length; s++) {
+      shopEntries[s].booth.coinSign.rotation.z = elapsed * 1.8 + s * 0.5;
+    }
     cloudGroups.forEach((cg, idx) => {
       cg.position.y += Math.sin(elapsed * 0.8 + idx * 1.7) * 0.0014;
       cg.position.x += Math.cos(elapsed * 0.2 + idx) * 0.0012;
     });
+
+    const balloonAngle = elapsed * 0.14;
+    skyBalloon.group.position.x = Math.cos(balloonAngle) * 14.5;
+    skyBalloon.group.position.z = Math.sin(balloonAngle) * 11.5 - 3.5;
+    skyBalloon.group.position.y = 7.4 + Math.sin(elapsed * 1.3) * 0.45;
+    skyBalloon.group.rotation.y = -balloonAngle;
+    skyBalloon.burnerGlowMat.emissiveIntensity =
+      activeTimeOfDay === 'night' ? 1.8 + Math.sin(elapsed * 8) * 0.4 : 0.85;
+
+    const boatAngle = elapsed * 0.18 + 1.2;
+    const bx = Math.cos(boatAngle) * 16.5;
+    const bz = Math.sin(boatAngle) * 13.5 - 2.5;
+    lagoonSailboat.position.set(bx, 0.04 + Math.sin(elapsed * 2.1) * 0.04, bz);
+    lagoonSailboat.rotation.y = -boatAngle;
+    lagoonSailboat.rotation.z = Math.sin(elapsed * 1.7) * 0.05;
+
+    const targetFireflyOpacity =
+      activeTimeOfDay === 'night' ? 0.9 : activeTimeOfDay === 'sunset' ? 0.55 : 0;
+    fireflyMat.opacity = THREE.MathUtils.damp(fireflyMat.opacity, targetFireflyOpacity, 3.5, dt);
+    fireflyInstanced.visible = fireflyMat.opacity > 0.04;
+    if (fireflyInstanced.visible) {
+      for (let i = 0; i < fireflySeeds.length; i++) {
+        const s = fireflySeeds[i];
+        const a = s.angle + elapsed * 0.45;
+        fireflyDummy.position.set(
+          s.cx + Math.cos(a) * s.radius,
+          1.35 + Math.sin(elapsed * 2.4 + s.phase) * 0.42,
+          s.cz + Math.sin(a) * s.radius
+        );
+        fireflyDummy.scale.setScalar(0.75 + Math.sin(elapsed * 4.5 + s.phase) * 0.3);
+        fireflyDummy.updateMatrix();
+        fireflyInstanced.setMatrixAt(i, fireflyDummy.matrix);
+      }
+      fireflyInstanced.instanceMatrix.needsUpdate = true;
+    }
 
     // Age Band Star Count (1 = Ages 3-4, 2 = Ages 5-6, 3 = Ages 7-8)
     const activeStarLimit = currentAgeBand === '3-4' ? 1 : currentAgeBand === '5-6' ? 2 : 3;
@@ -2249,6 +2664,37 @@ export function mountWonderWorld3DSimulator(
 
     renderer.render(scene, camera);
 
+    // Throttled ~10 Hz Zero-GC Minimap Telemetry Update
+    if (onMinimapUpdate && exploreMode && elapsed - lastMinimapEmit >= 0.095) {
+      lastMinimapEmit = elapsed;
+      minimapTelemetry.bunnyX = bunnyPos.x;
+      minimapTelemetry.bunnyZ = bunnyPos.z;
+      minimapTelemetry.bunnyYaw = bunnyYaw;
+      minimapTelemetry.currentWorldId = detectNearestWorldId(bunnyPos.x, bunnyPos.z);
+      minimapTelemetry.isNavigating = Boolean(walkTargetPos);
+      const finalTarget =
+        waypointQueue.length > 0 ? waypointQueue[waypointQueue.length - 1] : walkTargetPos;
+      minimapTelemetry.targetX = finalTarget ? finalTarget.x : bunnyPos.x;
+      minimapTelemetry.targetZ = finalTarget ? finalTarget.z : bunnyPos.z;
+
+      let bestDist = 999;
+      let bestStarWorld: string | null = null;
+      for (let i = 0; i < collectibles.length; i++) {
+        const st = collectibles[i];
+        minimapTelemetry.stars[i].collected = st.collected;
+        if (!st.collected) {
+          const d = Math.hypot(st.basePos.x - bunnyPos.x, st.basePos.z - bunnyPos.z);
+          if (d < bestDist) {
+            bestDist = d;
+            bestStarWorld = st.worldId;
+          }
+        }
+      }
+      minimapTelemetry.nearestStarDist = bestDist === 999 ? 0 : Math.round(bestDist * 10) / 10;
+      minimapTelemetry.nearestStarWorldId = bestStarWorld;
+      onMinimapUpdate(minimapTelemetry);
+    }
+
     // Project nearby interactive NPC / Shop / Portal 3D anchors to DOM overlay (zero allocations)
     if (onSyncFloatingAnchors) {
       const cw = container.clientWidth || 800;
@@ -2258,7 +2704,7 @@ export function mountWonderWorld3DSimulator(
       for (let i = 0; i < npcEntries.length; i++) {
         const npc = npcEntries[i];
         const anchor = floatingAnchorPool[ptr++];
-        if (!exploreMode || (npc.meta.id === 'npc_bella' && companionFollow)) {
+        if (!exploreMode || (npc.meta.id === 'npc_bella' && (companionFollow || dateModeActive))) {
           anchor.visible = false;
           continue;
         }
@@ -2282,22 +2728,53 @@ export function mountWonderWorld3DSimulator(
         }
       }
 
-      // Hub Shop Anchor
-      const shopAnchor = floatingAnchorPool[ptr++];
-      const shopDist = Math.hypot(bunnyPos.x - shopCoords[0], bunnyPos.z - shopCoords[1]);
-      if (!exploreMode || shopDist > 7.5) {
-        shopAnchor.visible = false;
-      } else {
-        _projVec.set(shopCoords[0], shopY + 2.35, shopCoords[1]);
-        _projVec.project(camera);
-        if (_projVec.z < -1 || _projVec.z > 1) {
+      // All 6 Island Shop Booth Anchors + 6 Shopkeeper Anchors
+      for (let i = 0; i < shopEntries.length; i++) {
+        const se = shopEntries[i];
+        const shopAnchor = floatingAnchorPool[ptr++];
+        const shopDist = Math.hypot(bunnyPos.x - se.boothPos.x, bunnyPos.z - se.boothPos.z);
+        if (!exploreMode || shopDist > 7.5) {
           shopAnchor.visible = false;
         } else {
-          shopAnchor.x = ((_projVec.x + 1) * 0.5) * cw;
-          shopAnchor.y = ((-_projVec.y + 1) * 0.5) * ch;
-          shopAnchor.visible =
-            shopAnchor.x > 40 && shopAnchor.x < cw - 40 && shopAnchor.y > 48 && shopAnchor.y < ch - 70;
-          shopAnchor.isNear = shopDist <= 2.55;
+          _projVec.set(se.boothPos.x, se.boothPos.y + 2.35, se.boothPos.z);
+          _projVec.project(camera);
+          if (_projVec.z < -1 || _projVec.z > 1) {
+            shopAnchor.visible = false;
+          } else {
+            shopAnchor.x = ((_projVec.x + 1) * 0.5) * cw;
+            shopAnchor.y = ((-_projVec.y + 1) * 0.5) * ch;
+            shopAnchor.visible =
+              shopAnchor.x > 40 && shopAnchor.x < cw - 40 && shopAnchor.y > 48 && shopAnchor.y < ch - 70;
+            shopAnchor.isNear = shopDist <= 2.55;
+          }
+        }
+      }
+
+      for (let i = 0; i < shopEntries.length; i++) {
+        const se = shopEntries[i];
+        const keepAnchor = floatingAnchorPool[ptr++];
+        const kDist = Math.hypot(
+          bunnyPos.x - se.keeperRig.root.position.x,
+          bunnyPos.z - se.keeperRig.root.position.z
+        );
+        if (!exploreMode || kDist > 6.5) {
+          keepAnchor.visible = false;
+        } else {
+          _projVec.set(
+            se.keeperRig.root.position.x,
+            se.keeperRig.root.position.y + 1.65,
+            se.keeperRig.root.position.z
+          );
+          _projVec.project(camera);
+          if (_projVec.z < -1 || _projVec.z > 1) {
+            keepAnchor.visible = false;
+          } else {
+            keepAnchor.x = ((_projVec.x + 1) * 0.5) * cw;
+            keepAnchor.y = ((-_projVec.y + 1) * 0.5) * ch;
+            keepAnchor.visible =
+              keepAnchor.x > 40 && keepAnchor.x < cw - 40 && keepAnchor.y > 48 && keepAnchor.y < ch - 70;
+            keepAnchor.isNear = kDist <= 2.25;
+          }
         }
       }
 
@@ -2374,12 +2851,14 @@ export function mountWonderWorld3DSimulator(
         spawnAtWorld(currentFocus);
       }
     },
+    setExploreCameraStyle(style) {
+      exploreCameraStyle = style;
+    },
     diveIntoWorld(worldId) {
       setExplore(true);
       spawnAtWorld(worldId);
     },
     navigateToWorld(worldId) {
-      if (!exploreMode) setExplore(true);
       const tx =
         worldId === 'overview'
           ? 0
@@ -2391,58 +2870,85 @@ export function mountWonderWorld3DSimulator(
           : (ISLAND_SPECS.find((s) => s.id === worldId)?.center[1] || 0) +
             (ISLAND_SPECS.find((s) => s.id === worldId)?.spawnOffset[1] || 0);
 
-      waypointQueue.length = 0;
-      const startOutsideHub = Math.hypot(bunnyPos.x, bunnyPos.z) > 4.2;
-      const destOutsideHub = worldId !== 'overview';
-      if (startOutsideHub && destOutsideHub && currentFocus !== worldId) {
-        waypointQueue.push(new THREE.Vector3(tx, getTerrainHeightAt(tx, tz), tz));
-        const hubWp = new THREE.Vector3(0, getTerrainHeightAt(0, 0), 0);
-        walkTargetPos = hubWp;
-        waypointRing.position.set(hubWp.x, hubWp.y + 0.08, hubWp.z);
-      } else {
-        const destWp = new THREE.Vector3(tx, getTerrainHeightAt(tx, tz), tz);
-        walkTargetPos = destWp;
-        waypointRing.position.set(destWp.x, destWp.y + 0.08, destWp.z);
-      }
-      onRouteArrive = () => {
+      routeAlongArchipelago(tx, tz, worldId, () => {
         currentFocus = worldId;
         onSelectWorld?.(worldId);
-      };
-      waypointRing.visible = true;
+      });
     },
     navigateToNpc(npcId) {
       const target = npcEntries.find((n) => n.meta.id === npcId);
       if (!target) return;
-      if (!exploreMode) setExplore(true);
       const destX = target.homePos.x + (target.homePos.x > 0 ? -0.9 : 0.9);
       const destZ = target.homePos.z + (target.homePos.z > 0 ? -0.9 : 0.9);
-      waypointQueue.length = 0;
-      const startOutsideHub = Math.hypot(bunnyPos.x, bunnyPos.z) > 4.2;
-      const destWorld = target.meta.worldId;
-      if (startOutsideHub && destWorld !== 'overview' && currentFocus !== destWorld) {
-        waypointQueue.push(new THREE.Vector3(destX, getTerrainHeightAt(destX, destZ), destZ));
-        const hubWp = new THREE.Vector3(0, getTerrainHeightAt(0, 0), 0);
-        walkTargetPos = hubWp;
-      } else {
-        walkTargetPos = new THREE.Vector3(destX, getTerrainHeightAt(destX, destZ), destZ);
-      }
-      waypointRing.position.set(walkTargetPos.x, walkTargetPos.y + 0.08, walkTargetPos.z);
-      waypointRing.visible = true;
-      onRouteArrive = () => {
-        onNpcTalkRequest?.(npcId);
-      };
+      routeAlongArchipelago(
+        destX,
+        destZ,
+        target.meta.worldId as SimulatorFocusId,
+        () => {
+          onNpcTalkRequest?.(npcId);
+        }
+      );
     },
-    navigateToShop() {
-      if (!exploreMode) setExplore(true);
-      const destX = shopCoords[0] + 1.05;
-      const destZ = shopCoords[1] + 1.05;
+    navigateToShop(worldId) {
+      const targetWorld = worldId || 'overview';
+      const entry = shopEntries.find((s) => s.meta.worldId === targetWorld) || shopEntries[0];
+      const destX = entry.boothPos.x + (entry.boothPos.x >= 0 ? -1.05 : 1.05);
+      const destZ = entry.boothPos.z + (entry.boothPos.z >= 0 ? -1.05 : 1.05);
+      routeAlongArchipelago(destX, destZ, entry.meta.worldId as SimulatorFocusId, () => {
+        onShopOpenRequest?.(entry.meta.worldId as SimulatorFocusId);
+      });
+    },
+    talkToShopkeeper(keeperId) {
+      const entry = shopEntries.find((s) => s.meta.id === keeperId);
+      if (!entry) return;
+      triggerBurstAt(
+        entry.keeperRig.root.position.x,
+        entry.keeperRig.root.position.y,
+        entry.keeperRig.root.position.z,
+        0xfacc15
+      );
+    },
+    setDateMode(enabled) {
+      dateModeActive = enabled;
+      if (enabled) {
+        companionFollow = true;
+      }
+      triggerBurstAt(bunnyPos.x, bunnyPos.y, bunnyPos.z, 0xf472b6);
+    },
+    navigateToDateSpot(spotId) {
+      const spot = DATE_SPOTS.find((d) => d.id === spotId);
+      if (!spot) return;
+      companionFollow = true;
+      dateModeActive = true;
+      routeAlongArchipelago(spot.pos[0], spot.pos[1], spot.worldId as SimulatorFocusId, () => {
+        triggerBurstAt(bunnyPos.x, bunnyPos.y, bunnyPos.z, 0xf43f5e);
+        onDateArrive?.(spotId);
+      });
+    },
+    navigateToNearestStar() {
+      let bestStar: CollectibleStarRef | null = null;
+      let bestDist = Infinity;
+      for (const st of collectibles) {
+        if (st.collected) continue;
+        const d = Math.hypot(st.basePos.x - bunnyPos.x, st.basePos.z - bunnyPos.z);
+        if (d < bestDist) {
+          bestDist = d;
+          bestStar = st;
+        }
+      }
+      if (!bestStar) return false;
+      routeAlongArchipelago(
+        bestStar.basePos.x,
+        bestStar.basePos.z,
+        bestStar.worldId as SimulatorFocusId
+      );
+      return true;
+    },
+    cancelNavigation() {
+      walkTargetPos = null;
       waypointQueue.length = 0;
-      walkTargetPos = new THREE.Vector3(destX, getTerrainHeightAt(destX, destZ), destZ);
-      waypointRing.position.set(destX, walkTargetPos.y + 0.08, destZ);
-      waypointRing.visible = true;
-      onRouteArrive = () => {
-        onShopOpenRequest?.();
-      };
+      onRouteArrive = null;
+      waypointRing.visible = false;
     },
     setMoveInput(x, z) {
       joyInputX = x;
@@ -2514,8 +3020,9 @@ export function mountWonderWorld3DSimulator(
       lastBuildStatusKey = '';
     },
     placeCreationAtBunny(type) {
-      const px = bunnyPos.x + Math.sin(bunnyYaw) * 1.65;
-      const pz = bunnyPos.z + Math.cos(bunnyYaw) * 1.65;
+      const dist = type === 'custom_island' ? 3.85 : 1.65;
+      const px = bunnyPos.x + Math.sin(bunnyYaw) * dist;
+      const pz = bunnyPos.z + Math.cos(bunnyYaw) * dist;
       return spawnCreationAt(type, px, pz, bunnyYaw + Math.PI + buildYawOffset);
     },
     removeNearestCreation() {
@@ -2553,10 +3060,24 @@ export function mountWonderWorld3DSimulator(
           onWorldInteract?.(currentFocus, 'Wished Upon Golden Star! (+15 Coins)', { coins: 15 });
         } else if (currentNearCreation === 'lantern') {
           onWorldInteract?.(currentFocus, 'Lit Starlight Glow! (+5 Coins)', { coins: 5 });
+        } else if (currentNearCreation === 'my_shop') {
+          onWorldInteract?.(currentFocus, 'Collected My Shop Earnings! (+20 Coins)', { coins: 20, hearts: 1 });
+        } else if (currentNearCreation === 'custom_island') {
+          onWorldInteract?.(currentFocus, 'Relaxing on My Private Island! (+10 Coins, +1 Heart)', { coins: 10, hearts: 1 });
         } else {
           onWorldInteract?.(currentFocus, 'Cozy Bunny Rest · +1 Heart', { hearts: 1, coins: 5 });
         }
       } else {
+        if (currentNearCreation === 'my_shop') {
+          triggerBurstAt(bunnyPos.x, bunnyPos.y, bunnyPos.z, 0xfacc15);
+          onWorldInteract?.(currentFocus, 'Sold Cute Treats at My Bunny Shop! (+20 Coins)', { coins: 20, hearts: 1 });
+          return;
+        }
+        if (currentNearCreation === 'custom_island') {
+          triggerBurstAt(bunnyPos.x, bunnyPos.y, bunnyPos.z, 0x38bdf8);
+          onWorldInteract?.(currentFocus, 'Exploring My Custom Island! (+10 Coins, +1 Heart)', { coins: 10, hearts: 1 });
+          return;
+        }
         if (currentNearCreation === 'flowerbed') {
           triggerBurstAt(bunnyPos.x, bunnyPos.y, bunnyPos.z);
           onWorldInteract?.(currentFocus, 'Picked a Rainbow Blossom Gift! (+1 Gift)', { gifts: 1, hearts: 1 });

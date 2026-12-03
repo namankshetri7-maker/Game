@@ -100,18 +100,21 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ post, onNavigate }) 
         {/* Article Header */}
         <header className="mb-7 sm:mb-10 pb-6 sm:pb-8 border-b border-sky-200">
           <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-            <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-500">
-              <span className="px-3 py-1 rounded-xl bg-sky-100 text-sky-800 font-fun">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold text-slate-500">
+              <span className="uppercase tracking-wider text-sky-700 font-fun">
                 {post.category}
               </span>
-              <span className="flex items-center gap-1">
+              <span aria-hidden="true">·</span>
+              <span className="flex items-center gap-1 tabular-nums">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 {post.publishedDate}
               </span>
-              <span className="flex items-center gap-1">
+              <span aria-hidden="true">·</span>
+              <span className="flex items-center gap-1 tabular-nums">
                 <Clock className="w-3.5 h-3.5 text-slate-400" />
                 {post.readTime}
               </span>
+              <span aria-hidden="true">·</span>
               <span className="flex items-center gap-1">
                 <User className="w-3.5 h-3.5 text-slate-400" />
                 {post.author}
@@ -241,7 +244,7 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ post, onNavigate }) 
                   className="bg-white rounded-2xl border border-sky-200 p-5 hover:border-sky-400 hover:shadow-sm transition flex flex-col justify-between gap-4 group"
                 >
                   <div className="space-y-2">
-                    <span className="text-[11px] font-bold text-sky-700 px-2 py-0.5 rounded bg-sky-50 font-fun">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-sky-700 font-fun">
                       {rel.category}
                     </span>
                     <h3 className="text-sm font-black font-fun text-[#0F294A] group-hover:text-sky-700 transition leading-snug">

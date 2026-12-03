@@ -10,11 +10,21 @@ export type BunnyCreationType =
   | 'tree'
   | 'lantern'
   | 'flowerbed'
-  | 'fountain';
+  | 'fountain'
+  | 'my_shop'
+  | 'custom_island';
 
 export type WorldTimeOfDay = 'day' | 'sunset' | 'night';
 
 export type BunnyVehicleType = 'walk' | 'car' | 'scooter' | 'hover';
+
+export type IslandWorldId =
+  | 'overview'
+  | 'world_math'
+  | 'world_phonics'
+  | 'world_geography'
+  | 'world_science'
+  | 'world_logic';
 
 export type BunnyNpcId =
   | 'npc_bella'
@@ -24,11 +34,26 @@ export type BunnyNpcId =
   | 'npc_luna'
   | 'npc_leo';
 
+export type ShopkeeperId =
+  | 'keeper_hub'
+  | 'keeper_math'
+  | 'keeper_phonics'
+  | 'keeper_geo'
+  | 'keeper_science'
+  | 'keeper_logic';
+
+export type DateSpotId =
+  | 'date_hub_garden'
+  | 'date_geo_pier'
+  | 'date_science_lookout'
+  | 'date_phonics_cafe'
+  | 'date_logic_courtyard';
+
 export interface BunnyNpcMeta {
   id: BunnyNpcId;
   name: string;
   role: string;
-  worldId: 'overview' | 'world_math' | 'world_phonics' | 'world_geography' | 'world_science' | 'world_logic';
+  worldId: IslandWorldId;
   colorHex: string;
   pos: [number, number];
   isSweetheart?: boolean;
@@ -39,6 +64,23 @@ export interface BunnyNpcMeta {
   giftThanks: string;
 }
 
+export interface ShopkeeperMeta {
+  id: ShopkeeperId;
+  worldId: IslandWorldId;
+  name: string;
+  species: 'squirrel' | 'beaver' | 'koala' | 'otter' | 'kitty' | 'duckling';
+  shopName: string;
+  shopTagline: string;
+  accentHex: string;
+  stripeHex: string;
+  boothPos: [number, number];
+  boothRotY: number;
+  keeperOffset: [number, number];
+  greetings: string[];
+  tips: string[];
+  giftThanks: string;
+}
+
 export interface BunnyShopItem {
   id: string;
   name: string;
@@ -46,7 +88,19 @@ export interface BunnyShopItem {
   priceCoins: number;
   vehicleType?: BunnyVehicleType;
   creationType?: BunnyCreationType;
+  worldId?: IslandWorldId;
   description: string;
+}
+
+export interface DateSpotMeta {
+  id: DateSpotId;
+  title: string;
+  worldId: IslandWorldId;
+  worldLabel: string;
+  pos: [number, number];
+  mood: string;
+  activityLabel: string;
+  bellaQuote: string;
 }
 
 export interface PlacedBunnyCreation {
@@ -72,13 +126,17 @@ export interface BunnySandboxSaveState {
   companionActive: boolean;
   flowerGifts: number;
   creations: PlacedBunnyCreation[];
+  playerShopName?: string;
+  shopIncomeEarned?: number;
+  dateCount?: number;
+  activeDateSpotId?: DateSpotId | null;
 }
 
 export interface CreationCatalogItem {
   type: BunnyCreationType;
   label: string;
   shortName: string;
-  category: 'Home' | 'Nature' | 'Play' | 'Light';
+  category: 'Home' | 'Nature' | 'Play' | 'Light' | 'Shop' | 'Island';
   description: string;
 }
 
@@ -88,10 +146,10 @@ export const BUNNY_SANDBOX_STORAGE_KEY = 'wwk_bunny_world_sandbox_v1';
 export const BUNNY_CREATION_CATALOG: CreationCatalogItem[] = [
   {
     type: 'cottage',
-    label: 'Cozy Bunny Cottage',
-    shortName: 'Cottage',
+    label: 'Cozy Bunny House',
+    shortName: 'House',
     category: 'Home',
-    description: 'Warm storybook cottage where Wonder Bunny rests & lives.',
+    description: 'Warm storybook Bunny House where Wonder Bunny & Bella relax.',
   },
   {
     type: 'picnic',
@@ -127,6 +185,217 @@ export const BUNNY_CREATION_CATALOG: CreationCatalogItem[] = [
     shortName: 'Monument',
     category: 'Home',
     description: 'Spinning golden star landmark built by Wonder Bunny.',
+  },
+];
+
+// Player-buildable own shop & custom walkable lagoon island
+export const PLAYER_PROPERTY_CATALOG: CreationCatalogItem[] = [
+  {
+    type: 'my_shop',
+    label: 'My Own Bunny Shop',
+    shortName: 'My Shop',
+    category: 'Shop',
+    description: 'Open your very own Wonder Shop stall anywhere on land & collect daily coins!',
+  },
+  {
+    type: 'custom_island',
+    label: 'My Custom Island',
+    shortName: 'My Island',
+    category: 'Island',
+    description: 'Create a private floating lagoon island in open water, then build Houses & Shops on it!',
+  },
+];
+
+export const ALL_CREATION_CATALOG: CreationCatalogItem[] = [
+  ...BUNNY_CREATION_CATALOG,
+  ...PLAYER_PROPERTY_CATALOG,
+];
+
+export const ISLAND_SHOPKEEPERS: ShopkeeperMeta[] = [
+  {
+    id: 'keeper_hub',
+    worldId: 'overview',
+    name: 'Sunny Squirrel',
+    species: 'squirrel',
+    shopName: 'Wonder Hub Boutique',
+    shopTagline: 'Village rides, Houses, Own Shops & Island Kits!',
+    accentHex: '#EC4899',
+    stripeHex: '#FFFBEB',
+    boothPos: [-2.25, -1.65],
+    boothRotY: 0.65,
+    keeperOffset: [0.05, -0.58],
+    greetings: [
+      'Welcome to Wonder Hub Boutique! Looking for a fast ride, a cozy House, or your own Island?',
+      'Sunny greetings! Every coin you find on stars or chatting works at any island shop!',
+    ],
+    tips: [
+      'Tip: Build My Custom Island in the blue lagoon, then build a House and My Shop right on top of it!',
+      'Tip: Bella loves taking the Roadster Car out to Geography Sunset Pier on dates!',
+    ],
+    giftThanks: 'Acorn cheers! Thank you so much for the lovely Rainbow Blossom!',
+  },
+  {
+    id: 'keeper_math',
+    worldId: 'world_math',
+    name: 'Barnie Beaver',
+    species: 'beaver',
+    shopName: 'Fraction Slice Market',
+    shopTagline: 'Crafty timber Houses, picnics & number charms.',
+    accentHex: '#3B82F6',
+    stripeHex: '#EFF6FF',
+    boothPos: [-12.0, 3.65],
+    boothRotY: 0.9,
+    keeperOffset: [-0.45, -0.35],
+    greetings: [
+      'Howdy builder! Ready to count coins and craft a brand-new Bunny House or Shop in Math Valley?',
+      'Two plus two equals a wonderful shopping day in Dino Valley!',
+    ],
+    tips: [
+      'Tip: Rexy Dino loves sharing Pizza Plaza treats after solving Dino Addition!',
+      'Tip: Rotate any blueprint 45 degrees with the Rotate button before placing!',
+    ],
+    giftThanks: 'Timber-tastic! A rainbow blossom makes my market smell like springtime!',
+  },
+  {
+    id: 'keeper_phonics',
+    worldId: 'world_phonics',
+    name: 'Clover Koala',
+    species: 'koala',
+    shopName: 'Honeycomb Letter Stall',
+    shopTagline: 'Sweet story gifts, picnic baskets & jungle trees.',
+    accentHex: '#10B981',
+    stripeHex: '#ECFDF5',
+    boothPos: [-8.55, -6.5],
+    boothRotY: 1.15,
+    keeperOffset: [-0.45, 0.2],
+    greetings: [
+      'G’day explorer! S-H-O-P spells fun here in English & Phonics Jungle!',
+      'Fresh clover honey treats and Blossom Scooter tunes right here!',
+    ],
+    tips: [
+      'Tip: Phonics Honey Cafe right beside us is a favorite Date Spot for Bella Bunny!',
+      'Tip: Pick apples from trees you build for quick bonus Wonder Coins!',
+    ],
+    giftThanks: 'Eucalyptus hugs! That blossom is A-W-E-S-O-M-E!',
+  },
+  {
+    id: 'keeper_geo',
+    worldId: 'world_geography',
+    name: 'Pebble Otter',
+    species: 'otter',
+    shopName: 'Harbor Voyage Outfitter',
+    shopTagline: 'Custom Lagoon Islands, boardwalk lanterns & sea souvenirs.',
+    accentHex: '#F59E0B',
+    stripeHex: '#FFFBEB',
+    boothPos: [-1.85, -13.2],
+    boothRotY: 0.45,
+    keeperOffset: [-0.4, -0.35],
+    greetings: [
+      'Splashy hello, navigator! Harbor Voyage Outfitter has everything for island hopping!',
+      'Want to drop your own Custom Island in the lagoon cove? Craft one here!',
+    ],
+    tips: [
+      'Tip: Walk or drive over the wooden harbor boardwalk for amazing sunset lake views with Bella!',
+      'Tip: Starlight Hoverboards glide right smoothly over beaches and bridges!',
+    ],
+    giftThanks: 'Otterly adorable! Thank you for gifting me this bright blossom!',
+  },
+  {
+    id: 'keeper_science',
+    worldId: 'world_science',
+    name: 'Comet Kitty',
+    species: 'kitty',
+    shopName: 'Starlight Science Emporium',
+    shopTagline: 'Hoverboards, solar lanterns & space picnic kits.',
+    accentHex: '#EC4899',
+    stripeHex: '#FDF2F8',
+    boothPos: [8.55, -6.5],
+    boothRotY: -1.15,
+    keeperOffset: [0.45, 0.2],
+    greetings: [
+      'Purr-fect curiosity, explorer! Browse Starlight Science Emporium for cosmic gear!',
+      'Curious minds earn stars fast—have you tried the Starlight Hoverboard yet?',
+    ],
+    tips: [
+      'Tip: Switch Sky to Starry Night to see all lanterns and Space Rocket lights glow!',
+      'Tip: Rocket Lookout makes a magical stargazing Date Spot with Bella!',
+    ],
+    giftThanks: 'Meow-velous! Putting this flower right by my telescope!',
+  },
+  {
+    id: 'keeper_logic',
+    worldId: 'world_logic',
+    name: 'Palette Duckling',
+    species: 'duckling',
+    shopName: 'Clockwork Art Gallery',
+    shopTagline: 'Golden Monuments, rainbow flower beds & own shops.',
+    accentHex: '#8B5CF6',
+    stripeHex: '#F5F3FF',
+    boothPos: [12.0, 3.65],
+    boothRotY: -0.9,
+    keeperOffset: [0.45, -0.35],
+    greetings: [
+      'Quack-quack! Welcome to Clockwork Art Gallery where every creation shines!',
+      'Mix bright colors, place Golden Star Monuments, or start your own Bunny Shop!',
+    ],
+    tips: [
+      'Tip: Own Shops earn passive Wonder Coins whenever you tap Collect Coins!',
+      'Tip: Art Courtyard beside Maestro Leo is serene for a sunset stroll with Bella!',
+    ],
+    giftThanks: 'Quack-happy! Those petals match my favorite paint palette!',
+  },
+];
+
+export const DATE_SPOTS: DateSpotMeta[] = [
+  {
+    id: 'date_hub_garden',
+    title: 'Hub Rose Meadow',
+    worldId: 'overview',
+    worldLabel: 'Central Wonder Hub',
+    pos: [-1.4, 2.2],
+    mood: 'Cozy Sunlight & Rainbow Arch',
+    activityLabel: 'Share Berry Picnic & Blossom Wish',
+    bellaQuote: 'Look at the rainbow arch glowing behind our cottage—best date ever!',
+  },
+  {
+    id: 'date_geo_pier',
+    title: 'Harbor Sunset Pier',
+    worldId: 'world_geography',
+    worldLabel: 'World Geography Coast',
+    pos: [1.65, -13.1],
+    mood: 'Ocean Breeze & Cruising Sailboat',
+    activityLabel: 'Watch Sailboat & Hold Paws',
+    bellaQuote: 'Listening to the turquoise lagoon waves together makes me so happy!',
+  },
+  {
+    id: 'date_science_lookout',
+    title: 'Starlight Rocket Lookout',
+    worldId: 'world_science',
+    worldLabel: 'Animal & Space Summit',
+    pos: [5.4, -9.2],
+    mood: 'Floating Planets & Glowing Blooms',
+    activityLabel: 'Make a Wishing-Star Selfie',
+    bellaQuote: 'Every glowing planet up there sparkles almost as bright as your bow tie!',
+  },
+  {
+    id: 'date_phonics_cafe',
+    title: 'Honeycomb Orchard Picnic',
+    worldId: 'world_phonics',
+    worldLabel: 'Phonics Canopy Garden',
+    pos: [-7.8, -9.2],
+    mood: 'Sweet Clover Bees & Apple Shade',
+    activityLabel: 'Share Honey Tea & Apples',
+    bellaQuote: 'L-O-V-E spells our sweet picnic adventure in the treetops!',
+  },
+  {
+    id: 'date_logic_courtyard',
+    title: 'Clockwork Art Courtyard',
+    worldId: 'world_logic',
+    worldLabel: 'Logic Citadel Terrace',
+    pos: [11.6, 6.4],
+    mood: 'Golden Gears & Mosaic Courtyard',
+    activityLabel: 'Paint Hearts & Spin Star Wish',
+    bellaQuote: 'Thank you for bringing me out here—let’s build a cozy island home next!',
   },
 ];
 
@@ -298,6 +567,61 @@ export const BUNNY_SHOP_CATALOG: BunnyShopItem[] = [
   },
 ];
 
+export const ISLAND_SHOP_SPECIALS: BunnyShopItem[] = [
+  {
+    id: 'kit_my_shop',
+    name: 'My Own Bunny Shop Kit',
+    category: 'Home',
+    priceCoins: 35,
+    creationType: 'my_shop',
+    description: 'Open your very own Bunny Boutique Shop anywhere on land & collect daily coins!',
+  },
+  {
+    id: 'kit_custom_island',
+    name: 'Private Lagoon Island Kit',
+    category: 'Home',
+    priceCoins: 50,
+    creationType: 'custom_island',
+    description: 'Create a custom floating lagoon island in blue water & build homes on it!',
+  },
+  {
+    id: 'kit_picnic_math',
+    name: 'Fraction Pizza Picnic Set',
+    category: 'Home',
+    priceCoins: 20,
+    creationType: 'picnic',
+    worldId: 'world_math',
+    description: 'Sunny berry & slice picnic blanket perfect for friends or dates.',
+  },
+  {
+    id: 'kit_tree_phonics',
+    name: 'Clover Apple Shade Tree',
+    category: 'Home',
+    priceCoins: 15,
+    creationType: 'tree',
+    worldId: 'world_phonics',
+    description: 'Shade canopy tree with crunchy apples (+10 Coins when picked).',
+  },
+  {
+    id: 'kit_lantern_geo',
+    name: 'Harbor Sunset Lantern',
+    category: 'Home',
+    priceCoins: 15,
+    creationType: 'lantern',
+    worldId: 'world_geography',
+    description: 'Warm coastal lamp post that glows softly over lagoon piers.',
+  },
+  {
+    id: 'kit_flower_science',
+    name: 'Starlight Blossom Bed',
+    category: 'Home',
+    priceCoins: 15,
+    creationType: 'flowerbed',
+    worldId: 'world_science',
+    description: 'Colorful woodland blooms where Wonder Bunny picks Blossom Gifts.',
+  },
+];
+
 export function getFriendshipTierLabel(hearts: number, isSweetheart?: boolean): string {
   if (isSweetheart) {
     if (hearts >= 6) return 'True Sweethearts';
@@ -348,7 +672,7 @@ export function getDefaultBunnySandboxState(): BunnySandboxSaveState {
     version: 1,
     timeOfDay: 'day',
     cozyHearts: 3,
-    wonderCoins: 120,
+    wonderCoins: 150,
     interactionsCount: 0,
     activeVehicle: 'walk',
     unlockedItemIds: ['ride_car'],
@@ -359,10 +683,20 @@ export function getDefaultBunnySandboxState(): BunnySandboxSaveState {
       npc_pip: 1,
       npc_luna: 1,
       npc_leo: 1,
+      keeper_hub: 1,
+      keeper_math: 1,
+      keeper_phonics: 1,
+      keeper_geo: 1,
+      keeper_science: 1,
+      keeper_logic: 1,
     },
     companionActive: false,
     flowerGifts: 2,
     creations: STARTER_CREATIONS.map((c) => ({ ...c })),
+    playerShopName: "Wonder Bunny's Boutique",
+    shopIncomeEarned: 0,
+    dateCount: 0,
+    activeDateSpotId: null,
   };
 }
 
@@ -387,7 +721,7 @@ export function loadBunnySandboxState(): BunnySandboxSaveState {
     if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.creations)) {
       return defaults;
     }
-    const validTypes = new Set<string>(BUNNY_CREATION_CATALOG.map((i) => i.type));
+    const validTypes = new Set<string>(ALL_CREATION_CATALOG.map((i) => i.type));
     const safeCreations = parsed.creations
       .filter(
         (c): c is PlacedBunnyCreation =>
@@ -441,6 +775,15 @@ export function loadBunnySandboxState(): BunnySandboxSaveState {
           ? Math.max(0, Math.min(99, Math.round(parsed.flowerGifts)))
           : defaults.flowerGifts,
       creations: safeCreations.length > 0 ? safeCreations : STARTER_CREATIONS.map((c) => ({ ...c })),
+      playerShopName:
+        typeof parsed.playerShopName === 'string' && parsed.playerShopName.trim()
+          ? parsed.playerShopName.trim().slice(0, 40)
+          : defaults.playerShopName,
+      shopIncomeEarned:
+        typeof parsed.shopIncomeEarned === 'number' ? Math.max(0, Math.round(parsed.shopIncomeEarned)) : 0,
+      dateCount:
+        typeof parsed.dateCount === 'number' ? Math.max(0, Math.round(parsed.dateCount)) : 0,
+      activeDateSpotId: null,
     };
   } catch {
     return defaults;
