@@ -1607,3 +1607,85 @@ test('Suite 29: Expressive characters, Vehicle Garage, all-island shops/keepers,
 
 
 
+// =========================================================================
+// SUITE 29: EXPRESSIVE CHARACTERS, PER-ISLAND SHOPS, CUSTOM ISLAND & DATE MODE
+// =========================================================================
+test('Suite 29: Expressive characters, Vehicle Garage, all-island shops/keepers, House/My Shop/My Island, and Bella Date mode', async () => {
+  const esbuild = await import('esbuild');
+  const sandboxSrc = fs.readFileSync(path.resolve('src/data/bunnySandboxState.ts'), 'utf8');
+  const buildersSrc = fs.readFileSync(path.resolve('src/engine/wonderIslandBuilders.ts'), 'utf8');
+  const sceneSrc = fs.readFileSync(path.resolve('src/engine/wonderWorld3DScene.ts'), 'utf8');
+  const simSrc = fs.readFileSync(path.resolve('src/components/website/WonderWorld3DSimulator.tsx'), 'utf8');
+
+  const transformed = esbuild.transformSync(sandboxSrc, { loader: 'ts', format: 'esm' });
+  const moduleUrl = `data:text/javascript;base64,${Buffer.from(transformed.code).toString('base64')}`;
+
+  const memStore = new Map();
+  const prevLS = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+    setItem: (k, v) => memStore.set(k, String(v)),
+    removeItem: (k) => memStore.delete(k),
+    clear: () => memStore.clear(),
+  };
+
+  try {
+    const mod = await import(moduleUrl);
+    assert.equal(mod.ISLAND_SHOPKEEPERS.length, 6, 'All 6 islands (Hub + 5 learning worlds) must have unique shopkeepers');
+    for (const wId of ['overview', 'world_math', 'world_phonics', 'world_geography', 'world_science', 'world_logic']) {
+      assert.ok(mod.ISLAND_SHOPKEEPERS.some((k) => k.worldId === wId), `Island ${wId} must host an interactive shopkeeper`);
+    }
+    assert.equal(mod.DATE_SPOTS.length, 5, 'Must define 5 scenic Bella Bunny date spots');
+    assert.ok(mod.ALL_CREATION_CATALOG.some((c) => c.type === 'my_shop'), 'Creation catalog must include My Shop');
+    assert.ok(mod.ALL_CREATION_CATALOG.some((c) => c.type === 'custom_island'), 'Creation catalog must include Custom Island');
+    assert.ok(mod.ISLAND_SHOP_SPECIALS.length >= 4, 'Island shop specials must include themed island items');
+
+    const defaults = mod.loadBunnySandboxState();
+    mod.saveBunnySandboxState({
+      ...defaults,
+      playerShopName: 'Sunny Bunny Bakery',
+      shopIncomeEarned: 45,
+      dateCount: 3,
+      activeDateSpotId: 'date_starlight',
+      creations: [
+        ...defaults.creations,
+        { id: 'test_island_1', type: 'custom_island', x: 5.5, y: -0.05, z: -13.5, rotationY: 0, worldId: 'overview', createdAt: 1700000002000 },
+        { id: 'test_shop_1', type: 'my_shop', x: 5.5, y: 0.78, z: -13.5, rotationY: 0.2, worldId: 'overview', createdAt: 1700000003000 },
+      ],
+    });
+    const reloaded = mod.loadBunnySandboxState();
+    assert.equal(reloaded.playerShopName, 'Sunny Bunny Bakery', 'Custom player shop name must persist');
+    assert.equal(reloaded.shopIncomeEarned, 45, 'Shop coin income must persist');
+    assert.equal(reloaded.dateCount, 3, 'Bella Date count must persist');
+    assert.ok(reloaded.creations.some((c) => c.type === 'custom_island'), 'Player-built custom island must persist');
+    assert.ok(reloaded.creations.some((c) => c.type === 'my_shop'), 'Player-built My Shop must persist');
+  } finally {
+    globalThis.localStorage = prevLS;
+  }
+
+  // Expressive 3D eye details + shopkeepers + custom island/shop builders
+  assert.ok(buildersSrc.includes('addClearEyes') && buildersSrc.includes('catchMat'), 'wonderIslandBuilders.ts must render crisp sclera + pupil + catchlight eyes for world NPCs');
+  assert.ok(buildersSrc.includes('export function buildIslandShopBooth') && buildersSrc.includes('export function buildShopkeeperRig'), 'wonderIslandBuilders.ts must build themed island shop booths and shopkeepers');
+  assert.ok(buildersSrc.includes("type === 'my_shop'") && buildersSrc.includes("type === 'custom_island'"), 'wonderIslandBuilders.ts must build player-owned My Shop and Custom Island meshes');
+
+  // Open-world scene navigation, dynamic custom island elevation & Bella Date Mode
+  for (const sym of [
+    'getDynamicTerrainHeightAt',
+    'talkToShopkeeper',
+    'setDateMode',
+    'navigateToDateSpot',
+    'shopEntries',
+    'dateModeActive',
+    'nearShopkeeperId',
+  ]) {
+    assert.ok(sceneSrc.includes(sym), `wonderWorld3DScene.ts must implement ${sym}`);
+  }
+
+  // UI HUD panels for Vehicles, Per-Island Shops & Keepers, House/Shop/Island builder & Date Planner
+  assert.ok(simSrc.includes("'vehicles'") && simSrc.includes("'keeper'") && simSrc.includes("'date'"), 'WonderWorld3DSimulator must expose Vehicles, Shopkeeper, and Bella Date HUD panels');
+  assert.ok(simSrc.includes('ALL_CREATION_CATALOG') && simSrc.includes('Collect My Shop'), 'WonderWorld3DSimulator must expose extended property builder and My Shop coin collection');
+  assert.ok(!simSrc.includes('backdrop-blur') && !simSrc.includes('animate-pulse'), 'WonderWorld3DSimulator must keep overlays sharp without backdrop-blur or animate-pulse');
+});
+
+
+
